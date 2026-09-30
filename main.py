@@ -1,0 +1,59 @@
+
+from PySide6 import QtGui, QtWidgets
+from ui.theme import apply_theme
+from ui.ui import Ui_MainWindow
+
+# .\.venv\Scripts\pyside6-uic.exe .\ui\window.ui -o .\ui\ui.py
+
+class MainWindow(QtWidgets.QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.ui = Ui_MainWindow()
+        self.ui.setupUi(self)
+        self.current_code = ""
+
+        self.ui.actionOpen.triggered.connect(self.open_file)
+        self.ui.btn_play.clicked.connect(self.play)
+        self.ui.txt_program.textChanged.connect(self.on_input)
+
+        self.show()
+
+    def open_file(self) -> None:
+        file_dialog = QtWidgets.QFileDialog(self)
+        file_dialog.setNameFilter("Josef Files (*.jsf)")
+        if file_dialog.exec():
+            selected_file = file_dialog.selectedFiles()[0]
+            with open(selected_file, "r") as f:
+                self.current_code = f.read()
+                self.ui.txt_program.setPlainText(self.current_code)
+            print(f"Selected file: {selected_file}")
+
+    def play(self) -> None:
+        print("Playing")
+
+    def on_input(self) -> None:
+        new_code = self.ui.txt_program.toPlainText()
+        old_code = self.current_code
+        self.current_code = new_code
+        if len(new_code) <= len(old_code): return
+        difference = len(new_code) - len(old_code)
+        cursor_position = self.ui.txt_program.textCursor().position()
+        added = new_code[(cursor_position-difference):(cursor_position)]
+        if added == "\n":
+            last_line_start = new_code.rfind("\n", 0, cursor_position - difference) + 1
+            last_line = new_code[last_line_start:cursor_position - difference]
+            
+            indent = len(last_line) - len(last_line.lstrip())
+            if last_line.strip().endswith(":"): indent += 2
+            print(indent)
+            new_code = new_code[:cursor_position] + " " * indent + new_code[cursor_position:]
+            self.ui.txt_program.setPlainText(new_code)
+            cursor = self.ui.txt_program.textCursor()
+            cursor.setPosition(cursor_position + 1 * indent)
+            self.ui.txt_program.setTextCursor(cursor)
+
+app = QtWidgets.QApplication()
+apply_theme(app)
+
+window = MainWindow()
+app.exec()
