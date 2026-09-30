@@ -25,7 +25,7 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(771, 434)
+        MainWindow.resize(771, 416)
         self.actionSave = QAction(MainWindow)
         self.actionSave.setObjectName(u"actionSave")
         self.actionOpen = QAction(MainWindow)
@@ -53,6 +53,7 @@ class Ui_MainWindow(object):
         self.verticalLayout_3.setContentsMargins(0, 0, 0, 10)
         self.widget = QWidget(self.verticalLayoutWidget_2)
         self.widget.setObjectName(u"widget")
+        self.widget.setAutoFillBackground(False)
 
         self.verticalLayout_3.addWidget(self.widget)
 
@@ -62,7 +63,7 @@ class Ui_MainWindow(object):
         self.btn_play.setObjectName(u"btn_play")
         self.btn_play.setMinimumSize(QSize(60, 0))
         icon = QIcon()
-        icon.addFile(u"assets/icons/play.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon.addFile(u"../assets/icons/play.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_play.setIcon(icon)
 
         self.horizontalLayout_3.addWidget(self.btn_play)
@@ -71,7 +72,7 @@ class Ui_MainWindow(object):
         self.btn_stop.setObjectName(u"btn_stop")
         self.btn_stop.setMinimumSize(QSize(60, 0))
         icon1 = QIcon()
-        icon1.addFile(u"assets/icons/stop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon1.addFile(u"../assets/icons/stop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_stop.setIcon(icon1)
 
         self.horizontalLayout_3.addWidget(self.btn_stop)
@@ -80,19 +81,19 @@ class Ui_MainWindow(object):
         self.btn_pause.setObjectName(u"btn_pause")
         self.btn_pause.setMinimumSize(QSize(60, 0))
         icon2 = QIcon()
-        icon2.addFile(u"assets/icons/pause.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon2.addFile(u"../assets/icons/pause.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_pause.setIcon(icon2)
 
         self.horizontalLayout_3.addWidget(self.btn_pause)
 
-        self.btn_restart = QPushButton(self.verticalLayoutWidget_2)
-        self.btn_restart.setObjectName(u"btn_restart")
-        self.btn_restart.setMinimumSize(QSize(60, 0))
+        self.btn_refresh = QPushButton(self.verticalLayoutWidget_2)
+        self.btn_refresh.setObjectName(u"btn_refresh")
+        self.btn_refresh.setMinimumSize(QSize(60, 0))
         icon3 = QIcon()
-        icon3.addFile(u"assets/icons/refresh.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.btn_restart.setIcon(icon3)
+        icon3.addFile(u"../assets/icons/refresh.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.btn_refresh.setIcon(icon3)
 
-        self.horizontalLayout_3.addWidget(self.btn_restart)
+        self.horizontalLayout_3.addWidget(self.btn_refresh)
 
         self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
@@ -143,6 +144,16 @@ class Ui_MainWindow(object):
         font = QFont()
         font.setFamilies([u"Cascadia Code"])
         self.txt_program.setFont(font)
+        self.txt_program.setLineWrapMode(QTextEdit.NoWrap)
+        self.txt_program.setHtml(u"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
+"<html><head><meta name=\"qrichtext\" content=\"1\" /><style type=\"text/css\">\n"
+"p, li { white-space: pre-wrap; }\n"
+"</style></head><body style=\" font-family:'Cascadia Code'; font-size:7.875pt; font-weight:400; font-style:normal;\">\n"
+"<p style=\"-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><br /></p>\n"
+"<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\">func main():</p>\n"
+"<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\">  forward()</p>\n"
+"<p style=\"-qt-paragraph-type:empty; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\"><br /></p></body></html>")
+        self.txt_program.setAcceptRichText(False)
 
         self.verticalLayout_2.addWidget(self.txt_program)
 
@@ -151,11 +162,23 @@ class Ui_MainWindow(object):
 
         self.verticalLayout_2.addWidget(self.label_3)
 
-        self.label_4 = QLabel(self.verticalLayoutWidget)
-        self.label_4.setObjectName(u"label_4")
+        self.txt_output = QTextEdit(self.verticalLayoutWidget)
+        self.txt_output.setObjectName(u"txt_output")
+        self.txt_output.setEnabled(True)
+        sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        sizePolicy1.setHorizontalStretch(0)
+        sizePolicy1.setVerticalStretch(0)
+        sizePolicy1.setHeightForWidth(self.txt_output.sizePolicy().hasHeightForWidth())
+        self.txt_output.setSizePolicy(sizePolicy1)
+        self.txt_output.setMinimumSize(QSize(0, 0))
+        self.txt_output.setBaseSize(QSize(0, 40))
+        self.txt_output.setLineWrapMode(QTextEdit.WidgetWidth)
+        self.txt_output.setReadOnly(True)
 
-        self.verticalLayout_2.addWidget(self.label_4)
+        self.verticalLayout_2.addWidget(self.txt_output)
 
+        self.verticalLayout_2.setStretch(1, 5)
+        self.verticalLayout_2.setStretch(3, 1)
         self.splitter.addWidget(self.verticalLayoutWidget)
 
         self.horizontalLayout.addWidget(self.splitter)
@@ -172,8 +195,8 @@ class Ui_MainWindow(object):
         MainWindow.setStatusBar(self.statusbar)
         QWidget.setTabOrder(self.btn_play, self.btn_stop)
         QWidget.setTabOrder(self.btn_stop, self.btn_pause)
-        QWidget.setTabOrder(self.btn_pause, self.btn_restart)
-        QWidget.setTabOrder(self.btn_restart, self.slider_speed)
+        QWidget.setTabOrder(self.btn_pause, self.btn_refresh)
+        QWidget.setTabOrder(self.btn_refresh, self.slider_speed)
         QWidget.setTabOrder(self.slider_speed, self.txt_program)
 
         self.menubar.addAction(self.menuFile.menuAction())
@@ -214,14 +237,13 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(shortcut)
         self.btn_pause.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+P", None))
 #endif // QT_CONFIG(shortcut)
-        self.btn_restart.setText("")
+        self.btn_refresh.setText("")
 #if QT_CONFIG(shortcut)
-        self.btn_restart.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+R, F5", None))
+        self.btn_refresh.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+R, F5", None))
 #endif // QT_CONFIG(shortcut)
         self.label_2.setText(QCoreApplication.translate("MainWindow", u"Speed:", None))
         self.label.setText(QCoreApplication.translate("MainWindow", u"Program:", None))
-        self.label_3.setText(QCoreApplication.translate("MainWindow", u"Errors:", None))
-        self.label_4.setText(QCoreApplication.translate("MainWindow", u"No errors", None))
+        self.label_3.setText(QCoreApplication.translate("MainWindow", u"Output:", None))
         self.menuFile.setTitle(QCoreApplication.translate("MainWindow", u"File", None))
     # retranslateUi
 

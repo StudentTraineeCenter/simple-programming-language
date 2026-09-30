@@ -10,7 +10,7 @@ class MainWindow(QtWidgets.QMainWindow):
         super().__init__()
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
-        self.current_code = ""
+        self.current_code = self.ui.txt_program.toPlainText()
 
         self.ui.actionOpen.triggered.connect(self.open_file)
         self.ui.btn_play.clicked.connect(self.play)
@@ -35,22 +35,48 @@ class MainWindow(QtWidgets.QMainWindow):
         new_code = self.ui.txt_program.toPlainText()
         old_code = self.current_code
         self.current_code = new_code
-        if len(new_code) <= len(old_code): return
         difference = len(new_code) - len(old_code)
         cursor_position = self.ui.txt_program.textCursor().position()
-        added = new_code[(cursor_position-difference):(cursor_position)]
-        if added == "\n":
-            last_line_start = new_code.rfind("\n", 0, cursor_position - difference) + 1
-            last_line = new_code[last_line_start:cursor_position - difference]
-            
-            indent = len(last_line) - len(last_line.lstrip())
-            if last_line.strip().endswith(":"): indent += 2
-            print(indent)
-            new_code = new_code[:cursor_position] + " " * indent + new_code[cursor_position:]
-            self.ui.txt_program.setPlainText(new_code)
-            cursor = self.ui.txt_program.textCursor()
-            cursor.setPosition(cursor_position + 1 * indent)
-            self.ui.txt_program.setTextCursor(cursor)
+        if difference <= 0:
+            # Code deleted
+            removed = old_code[(cursor_position):(cursor_position - difference)]
+            if removed == " ":
+                # Remove indentation
+                line_start = new_code.rfind("\n", 0, cursor_position) + 1
+                line = new_code[line_start:cursor_position]
+                if line.strip(): return
+                if len(line) % 2 == 1:
+                    new_code = new_code[:cursor_position-1] + new_code[cursor_position:]
+                    self._set_program(new_code, cursor_position - 1)
+        else:
+            # Code added
+            added = new_code[(cursor_position-difference):(cursor_position)]
+            if added == "\n":
+                # Auto indentation
+                last_line_start = new_code.rfind("\n", 0, cursor_position - difference) + 1
+                last_line = new_code[last_line_start:cursor_position - difference]
+                
+                indent = len(last_line) - len(last_line.lstrip())
+                if last_line.strip().endswith(":"): indent += 2
+                print(indent)
+                new_code = new_code[:cursor_position] + " " * indent + new_code[cursor_position:]
+                self._set_program(new_code, cursor_position + 1 * indent)
+            elif added == "\t":
+                # Convert tab to spaces
+                print("Tab detected")
+                new_code = new_code[:cursor_position-1] + " " * 2 + new_code[cursor_position:]
+                self._set_program(new_code, cursor_position + 1)
+
+    def _set_program(self, code: str, cursor: int | None = None) -> None:
+        self.current_code = code
+        self.ui.txt_program.setPlainText(code)
+        if cursor is not None:
+            self._set_cursor(cursor)
+
+    def _set_cursor(self, position: int) -> None:
+        cursor = self.ui.txt_program.textCursor()
+        cursor.setPosition(position)
+        self.ui.txt_program.setTextCursor(cursor)
 
 app = QtWidgets.QApplication()
 apply_theme(app)
