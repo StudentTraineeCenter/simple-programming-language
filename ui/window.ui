@@ -28,13 +28,16 @@
       </property>
       <widget class="QWidget" name="verticalLayoutWidget_2">
        <layout class="QVBoxLayout" name="verticalLayout_3" stretch="1,0,0">
+        <property name="rightMargin">
+         <number>10</number>
+        </property>
         <property name="bottomMargin">
          <number>10</number>
         </property>
         <item>
-         <widget class="QWidget" name="widget" native="true">
-          <property name="autoFillBackground">
-           <bool>false</bool>
+         <widget class="QLabel" name="canvas">
+          <property name="text">
+           <string/>
           </property>
          </widget>
         </item>
@@ -53,7 +56,7 @@
             </property>
             <property name="icon">
              <iconset>
-              <normaloff>../assets/icons/play.png</normaloff>../assets/icons/play.png</iconset>
+              <normaloff>assets/icons/play.png</normaloff>assets/icons/play.png</iconset>
             </property>
            </widget>
           </item>
@@ -70,7 +73,7 @@
             </property>
             <property name="icon">
              <iconset>
-              <normaloff>../assets/icons/stop.png</normaloff>../assets/icons/stop.png</iconset>
+              <normaloff>assets/icons/stop.png</normaloff>assets/icons/stop.png</iconset>
             </property>
             <property name="shortcut">
              <string>Ctrl+D</string>
@@ -90,7 +93,7 @@
             </property>
             <property name="icon">
              <iconset>
-              <normaloff>../assets/icons/pause.png</normaloff>../assets/icons/pause.png</iconset>
+              <normaloff>assets/icons/pause.png</normaloff>assets/icons/pause.png</iconset>
             </property>
             <property name="shortcut">
              <string>Ctrl+P</string>
@@ -110,7 +113,7 @@
             </property>
             <property name="icon">
              <iconset>
-              <normaloff>../assets/icons/refresh.png</normaloff>../assets/icons/refresh.png</iconset>
+              <normaloff>assets/icons/refresh.png</normaloff>assets/icons/refresh.png</iconset>
             </property>
             <property name="shortcut">
              <string>Ctrl+R, F5</string>

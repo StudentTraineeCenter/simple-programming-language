@@ -15,8 +15,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.actionOpen.triggered.connect(self.open_file)
         self.ui.btn_play.clicked.connect(self.play)
         self.ui.txt_program.textChanged.connect(self.on_input)
+        self.canvas = QtGui.QPixmap()
 
         self.show()
+        self._resize_canvas()
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._resize_canvas()
 
     def open_file(self) -> None:
         file_dialog = QtWidgets.QFileDialog(self)
@@ -77,6 +83,36 @@ class MainWindow(QtWidgets.QMainWindow):
         cursor = self.ui.txt_program.textCursor()
         cursor.setPosition(position)
         self.ui.txt_program.setTextCursor(cursor)
+
+    def _clear(self) -> None:
+        self.canvas.fill(QtGui.QColor("white"))
+        self.ui.canvas.setPixmap(self.canvas)
+
+    def _resize_canvas(self) -> None:
+        size = self.ui.canvas.size()
+        if size.isEmpty():
+            return
+
+        self.canvas = QtGui.QPixmap(size)
+        self._clear()
+
+        painter = self._painter()
+        painter.drawLine(0, 0, self.canvas.width(), self.canvas.height())
+        painter.end()
+
+        self._draw_image(painter, "assets/robot.png", 0, 0, 40)
+        self.ui.canvas.setPixmap(self.canvas)
+
+    def _draw_image(self, painter: QtGui.QPainter, image_path: str, x: int, y: int, size: int = 40) -> None:
+        painter = self._painter()
+        image = QtGui.QPixmap(image_path)
+        scale = size / max(image.width(), image.height())
+        painter.drawPixmap(x, y, int(image.width() * scale), int(image.height() * scale), image)
+        painter.end()
+
+    def _painter(self) -> QtGui.QPainter:
+        painter = QtGui.QPainter(self.canvas)
+        return painter
 
 app = QtWidgets.QApplication()
 apply_theme(app)

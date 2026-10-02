@@ -50,12 +50,11 @@ class Ui_MainWindow(object):
         self.verticalLayoutWidget_2.setObjectName(u"verticalLayoutWidget_2")
         self.verticalLayout_3 = QVBoxLayout(self.verticalLayoutWidget_2)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
-        self.verticalLayout_3.setContentsMargins(0, 0, 0, 10)
-        self.widget = QWidget(self.verticalLayoutWidget_2)
-        self.widget.setObjectName(u"widget")
-        self.widget.setAutoFillBackground(False)
+        self.verticalLayout_3.setContentsMargins(0, 0, 10, 10)
+        self.canvas = QLabel(self.verticalLayoutWidget_2)
+        self.canvas.setObjectName(u"canvas")
 
-        self.verticalLayout_3.addWidget(self.widget)
+        self.verticalLayout_3.addWidget(self.canvas)
 
         self.horizontalLayout_3 = QHBoxLayout()
         self.horizontalLayout_3.setObjectName(u"horizontalLayout_3")
@@ -63,7 +62,7 @@ class Ui_MainWindow(object):
         self.btn_play.setObjectName(u"btn_play")
         self.btn_play.setMinimumSize(QSize(60, 0))
         icon = QIcon()
-        icon.addFile(u"../assets/icons/play.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon.addFile(u"assets/icons/play.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_play.setIcon(icon)
 
         self.horizontalLayout_3.addWidget(self.btn_play)
@@ -72,7 +71,7 @@ class Ui_MainWindow(object):
         self.btn_stop.setObjectName(u"btn_stop")
         self.btn_stop.setMinimumSize(QSize(60, 0))
         icon1 = QIcon()
-        icon1.addFile(u"../assets/icons/stop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon1.addFile(u"assets/icons/stop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_stop.setIcon(icon1)
 
         self.horizontalLayout_3.addWidget(self.btn_stop)
@@ -81,7 +80,7 @@ class Ui_MainWindow(object):
         self.btn_pause.setObjectName(u"btn_pause")
         self.btn_pause.setMinimumSize(QSize(60, 0))
         icon2 = QIcon()
-        icon2.addFile(u"../assets/icons/pause.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon2.addFile(u"assets/icons/pause.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_pause.setIcon(icon2)
 
         self.horizontalLayout_3.addWidget(self.btn_pause)
@@ -90,7 +89,7 @@ class Ui_MainWindow(object):
         self.btn_refresh.setObjectName(u"btn_refresh")
         self.btn_refresh.setMinimumSize(QSize(60, 0))
         icon3 = QIcon()
-        icon3.addFile(u"../assets/icons/refresh.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        icon3.addFile(u"assets/icons/refresh.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.btn_refresh.setIcon(icon3)
 
         self.horizontalLayout_3.addWidget(self.btn_refresh)
@@ -228,6 +227,7 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(shortcut)
         self.actionNew.setShortcut(QCoreApplication.translate("MainWindow", u"Ctrl+N", None))
 #endif // QT_CONFIG(shortcut)
+        self.canvas.setText("")
         self.btn_play.setText("")
         self.btn_stop.setText("")
 #if QT_CONFIG(shortcut)
