@@ -1,4 +1,6 @@
 
+from math import ceil
+
 from PySide6 import QtGui, QtWidgets
 from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
@@ -16,6 +18,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.btn_play.clicked.connect(self.play)
         self.ui.txt_program.textChanged.connect(self.on_input)
         self.canvas = QtGui.QPixmap()
+        self.canvas_width = 0
+        self.canvas_height = 0
+        self.origin_x = 0
+        self.origin_y = 0
+
+        self.r_width = 16
+        self.r_height = 10
 
         self.show()
         self._resize_canvas()
@@ -96,19 +105,36 @@ class MainWindow(QtWidgets.QMainWindow):
         self.canvas = QtGui.QPixmap(size)
         self._clear()
 
-        painter = self._painter()
-        painter.drawLine(0, 0, self.canvas.width(), self.canvas.height())
-        painter.end()
+        if self.canvas.width() / self.canvas.height() > self.r_width / self.r_height:
+            self.canvas_height = size.height()
+            self.canvas_width = int(self.canvas_height * self.r_width / self.r_height)
+            self.origin_y = 0
+            self.origin_x = (size.width() - self.canvas_width) // 2
+        else:
+            self.canvas_width = size.width()
+            self.canvas_height = int(self.canvas_width * self.r_height / self.r_width)
+            self.origin_x = 0
+            self.origin_y = (size.height() - self.canvas_height) // 2
 
-        self._draw_image(painter, "assets/robot.png", 0, 0, 40)
+        for x in range(self.r_width):
+            for y in range(self.r_height):
+                self._draw_image("assets/ground.png", x, y)
+        self._draw_image("assets/robot_outline.png", 0, 0)
         self.ui.canvas.setPixmap(self.canvas)
 
-    def _draw_image(self, painter: QtGui.QPainter, image_path: str, x: int, y: int, size: int = 40) -> None:
+    def _draw_image(self, image_path: str, x: int, y: int, size: int = 1) -> None:
         painter = self._painter()
         image = QtGui.QPixmap(image_path)
         scale = size / max(image.width(), image.height())
-        painter.drawPixmap(x, y, int(image.width() * scale), int(image.height() * scale), image)
+        painter.drawPixmap(*self._transform(x, y, int(image.width() * scale), int(image.height() * scale)), image)
         painter.end()
+
+    def _transform(self, x: float, y: float, width: float, height: float) -> tuple[int, int, int, int]:
+        transformed_x = int(self.origin_x + x * self.canvas_width / self.r_width)
+        transformed_y = int(self.origin_y + y * self.canvas_height / self.r_height)
+        transformed_width = ceil(width * self.canvas_width / self.r_width)
+        transformed_height = ceil(height * self.canvas_height / self.r_height)
+        return transformed_x, transformed_y, transformed_width, transformed_height
 
     def _painter(self) -> QtGui.QPainter:
         painter = QtGui.QPainter(self.canvas)
