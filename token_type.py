@@ -31,5 +31,25 @@ class TokenType(Enum):
     UNKNOWN     = auto()
     EOF         = auto()
 
+    def __str__(self) -> str:
+        return self.name
+
 OPERATORS = ["=", "+", "-", "*", "/", "%", "//", ">", "<", ">=", "<=", "=="]
 SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":"]
+
+# Highest priority operators split first
+OPERATOR_PRIORITY = {
+    TokenType.STAR:         1,
+    TokenType.SLASH:        1,
+    TokenType.PERCENT:      1,
+    TokenType.DOUBLESLASH:  1,
+
+    TokenType.PLUS:         2,
+    TokenType.MINUS:        2,
+
+    TokenType.GREATER:      3,
+    TokenType.LESS:         3,
+    TokenType.GREATEREQUAL: 3,
+    TokenType.LESSEQUAL:    3,
+    TokenType.EQUAL:        3,
+}

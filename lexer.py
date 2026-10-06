@@ -8,7 +8,7 @@ from token_type import OPERATORS, SPECIAL_CHARS, TokenType
 class Statement:
     line: str = ""
     tokens: list['Token'] = field(default_factory=list)
-    ln: int = 0
+    ln: int = 1
     indent: int = 0
 
     def __bool__(self) -> bool:
@@ -16,12 +16,15 @@ class Statement:
 
     def __repr__(self) -> str:
         return f"Statement - ln {self.ln}, indent {self.indent}: {''.join("\n  " + token.__repr__() for token in self.tokens)}\n"
+    
+    def __getitem__(self, index: int) -> 'Token':
+        return self.tokens[index]
 
 @dataclass
 class Token:
     type: TokenType
     value: str
-    ln: int = 0
+    ln: int = 1
     cn: int = 0
     pos: int = 0
     len: int = 0
@@ -35,11 +38,12 @@ class Lexer:
         self.text = ""
         self.line = ""
         self.pos = 0
-        self.ln = 0
+        self.ln = 1
         self.cn = 0
         self.len = 0
         self.is_start = True
         self.indent = 0
+        self.tokens = []
 
     def parse_string(self, text: str) -> 'Lexer':
         self.text = text
@@ -245,5 +249,5 @@ class Lexer:
         return Token(type=type, value="", ln=ln, cn=cn, pos=pos, len=self.pos-pos)
         
                 
-
-print(*Lexer().parse_file("examples/1.jsf").tokenize(), sep="\n")
+if __name__ == "__main__":
+    print(*Lexer().parse_file("examples/1.jsf").tokenize(), sep="\n")

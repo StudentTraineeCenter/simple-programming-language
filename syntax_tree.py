@@ -1,0 +1,84 @@
+
+from dataclasses import dataclass
+from typing import Any
+
+from token_type import TokenType
+
+
+class SyntaxTreeNode:
+    data: dict[str, Any]
+
+    def __repr__(self):
+        return self.print()
+
+    def __str__(self):
+        return self.print()
+
+    def print(self, level: int = 0, connect: list[bool] = []) -> str:
+        data = getattr(self, "__dataclass_fields__", {})
+        result = type(self).__name__ + "\n"
+        
+        if not data:
+            return result.rstrip("\n")
+        
+        for n, key in enumerate(data.keys()):
+            value = getattr(self, key, "")
+            result += " "
+            result += "".join("│ " if c else "  " for c in connect)
+            result += "├" if n < len(data) - 1 else "└"
+            val_str = self._format(value, level + 1, connect + [n != len(data) - 1])
+            result += f" {key}: {val_str}\n"
+        return result.rstrip("\n")
+
+    @staticmethod
+    def _format(element, level: int = 0, connect: list[bool] = []) -> str:
+        if isinstance(element, SyntaxTreeNode):
+            return element.print(level, connect)
+        elif isinstance(element, list):
+            result = "\n"
+            for n, item in enumerate(element):
+                result += " "
+                result += "".join("│ " if c else "  " for c in connect)
+                result += "├" if n < len(element) - 1 else "└"
+                result += f" {SyntaxTreeNode._format(item, level + 1, connect + [n == len(element) - 2])}\n"
+            return result.rstrip("\n")
+        else:
+            return str(element)
+
+
+@dataclass
+class VariableDeclaration(SyntaxTreeNode):
+    name: str
+    type: str
+    value: SyntaxTreeNode
+
+
+@dataclass
+class Integer(SyntaxTreeNode):
+    value: int
+
+@dataclass
+class Operation(SyntaxTreeNode):
+    left: SyntaxTreeNode
+    operator: TokenType
+    right: SyntaxTreeNode
+
+@dataclass
+class VariableReference(SyntaxTreeNode):
+    name: str
+
+@dataclass
+class FunctionCall(SyntaxTreeNode):
+    name: str
+    params: list[SyntaxTreeNode]
+
+@dataclass
+class IfStatement(SyntaxTreeNode):
+    condition: SyntaxTreeNode
+    then_branch: list[SyntaxTreeNode]
+    else_branch: list[SyntaxTreeNode]
+
+@dataclass
+class StringLiteral(SyntaxTreeNode):
+    value: str
+

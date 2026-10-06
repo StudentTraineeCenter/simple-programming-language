@@ -1,0 +1,130 @@
+
+from lexer import Lexer, Statement, Token
+from syntax_tree import *
+from token_type import OPERATOR_PRIORITY, TokenType
+
+
+class Parser:
+    def __init__(self, statements: list[Statement]):
+        self.statements = statements
+        if not statements: return
+
+    @staticmethod
+    def expect(tokens: list[Token], index: int, token_type: TokenType, enforce: bool = False) -> bool:
+        if index >= len(tokens):
+            if enforce: raise Exception("Unexpected end of statement")
+            return False
+        elif tokens[index].type != token_type:
+            if enforce: raise Exception(f"Expected {token_type.name}, got {tokens[index].type.name}")
+            return False
+        return True
+
+    @staticmethod
+    def parse(statements: list[Statement]) -> list[SyntaxTreeNode]:
+        nodes = []
+
+        while statements:
+            if not statements: break
+            smt = statements.pop(0)
+
+            if not smt: continue
+
+            token = 0
+
+            if Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
+                token += 1
+                if Parser.expect(smt.tokens, token, TokenType.LPAREN):
+                    # Function call
+                    params = Parser.parse_function_call(smt.tokens[token+1:])
+                    nodes.append(FunctionCall(name=smt[0].value, params=params))
+
+        return nodes
+
+    @staticmethod
+    def parse_function_call(tokens: list[Token]) -> list[SyntaxTreeNode]:
+        params = []
+        current_param = []
+        paren_count = 1
+        token = 0
+
+        while True:
+            if token >= len(tokens):
+                raise Exception("Parentheses never closed")
+            
+            if Parser.expect(tokens, token, TokenType.LPAREN):
+                paren_count += 1
+            elif Parser.expect(tokens, token, TokenType.RPAREN):
+                paren_count -= 1
+                if paren_count == 0:
+                    if current_param:
+                        params.append(Parser.parse_expression(current_param))
+
+                    if token != len(tokens) - 1:
+                        raise Exception("Unexpected tokens after closing parenthesis")
+
+                    return params
+            
+            if paren_count == 1 and Parser.expect(tokens, token, TokenType.COMMA):
+                if not current_param:
+                    raise Exception("Expected parameter before comma")
+                params.append(Parser.parse_expression(current_param))
+                current_param = []
+            else:
+                current_param.append(tokens[token])
+            
+            token += 1
+
+    @staticmethod
+    def parse_expression(tokens: list[Token]) -> SyntaxTreeNode:
+        print("Parsing expression:", tokens)
+
+        if len(tokens) == 1:
+            token = tokens[0]
+            if token.type == TokenType.INTEGER:
+                return Integer(value=int(token.value))
+            elif token.type == TokenType.STRING:
+                return StringLiteral(value=token.value)
+            elif token.type == TokenType.IDENTIFIER:
+                return VariableReference(name=token.value)
+            else:
+                raise Exception(f"Unexpected token type: {token.type.name}")
+        
+        elif tokens[0].type == TokenType.LPAREN and tokens[-1].type == TokenType.RPAREN:
+            return Parser.parse_expression(tokens[1:-1])
+
+        depth = 0
+        op_priority = -1
+        op_index = -1
+
+        for i, token in enumerate(tokens):
+            if token.type == TokenType.LPAREN:
+                depth += 1
+            elif token.type == TokenType.RPAREN:
+                depth -= 1
+            elif depth == 0 and token.type in OPERATOR_PRIORITY:
+                priority = OPERATOR_PRIORITY[token.type]
+                if priority > op_priority:
+                    op_priority = priority
+                    op_index = i
+
+        if depth != 0:
+            raise Exception("Unbalanced parentheses in expression")
+
+        if op_index == -1:
+            raise Exception("No operator found in expression")
+
+        left_tokens = tokens[:op_index]
+        right_tokens = tokens[op_index+1:]
+        op_token = tokens[op_index]
+
+        left_node = Parser.parse_expression(left_tokens)
+        right_node = Parser.parse_expression(right_tokens)
+
+        return Operation(left=left_node, operator=op_token.type, right=right_node)
+        
+
+if __name__ == "__main__":
+    lexer = Lexer().parse_file("examples/1.jsf")
+    statements = lexer.tokenize()
+    nodes = Parser.parse(statements)
+    print("\n", *nodes, sep="\n")
