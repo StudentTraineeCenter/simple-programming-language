@@ -45,15 +45,18 @@ class Lexer:
         self.indent = 0
         self.tokens = []
 
-    def parse_string(self, text: str) -> 'Lexer':
-        self.text = text
-        self.len = len(text)
-        return self
+    @classmethod
+    def parse_string(cls, text: str) -> 'Lexer':
+        lexer = cls()
+        lexer.text = text
+        lexer.len = len(text)
+        return lexer
 
-    def parse_file(self, file_path: str) -> 'Lexer':
+    @classmethod
+    def parse_file(cls, file_path: str) -> 'Lexer':
         with open(file_path, "r") as f:
             text = f.read()
-        return self.parse_string(text)
+        return cls.parse_string(text)
 
     def tokenize(self) -> list[Statement]:
         statements: list[Statement] = []

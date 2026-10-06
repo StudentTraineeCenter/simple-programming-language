@@ -171,6 +171,7 @@ class Ui_MainWindow(object):
         self.txt_output.setSizePolicy(sizePolicy1)
         self.txt_output.setMinimumSize(QSize(0, 0))
         self.txt_output.setBaseSize(QSize(0, 40))
+        self.txt_output.setFont(font)
         self.txt_output.setLineWrapMode(QTextEdit.WidgetWidth)
         self.txt_output.setReadOnly(True)
 

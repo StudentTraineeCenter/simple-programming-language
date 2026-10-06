@@ -1,7 +1,11 @@
 
+from calendar import c
 from math import ceil
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtGui, QtWidgets, QtCore
+from lexer import Lexer
+from parser import Parser
+from syntax_tree import *
 from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
 
@@ -22,10 +26,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.canvas_height = 0
         self.origin_x = 0
         self.origin_y = 0
+        self.timer = QtCore.QTimer()
+        self.timer.timeout.connect(self.step)
+
+        self.nodes = []
+        self.node_index = 0
 
         self.r_width = 16
         self.r_height = 10
 
+        self.ui.btn_stop.setDisabled(True)
         self.show()
         self._resize_canvas()
 
@@ -44,7 +54,62 @@ class MainWindow(QtWidgets.QMainWindow):
             print(f"Selected file: {selected_file}")
 
     def play(self) -> None:
-        print("Playing")
+        statements = Lexer.parse_file("examples/1.jsf").tokenize()
+        self.nodes = Parser.parse(statements)
+        self.ui.btn_play.setDisabled(True)
+        self.ui.btn_stop.setDisabled(False)
+        self.timer.start(1000)
+        self.node_index = 0
+
+    def step(self) -> None:
+        node = self.nodes[self.node_index]
+        self.node_index += 1
+
+        if isinstance(node, FunctionCall):
+            if node.name == "print":
+                params = []
+                for param in node.params:
+                    params.append(self.eval(param))
+                self.print(*params)
+
+        if self.node_index >= len(self.nodes):
+            self.ui.btn_play.setDisabled(False)
+            self.ui.btn_stop.setDisabled(True)
+            self.timer.stop()
+
+    def eval(self, node: SyntaxTreeNode) -> Any:
+        if isinstance(node, StringLiteral):
+            return node.value
+        elif isinstance(node, Integer):
+            return node.value
+        elif isinstance(node, VariableReference):
+            # TODO
+            return node.name
+        elif isinstance(node, Operation):
+            left = self.eval(node.left)
+            right = self.eval(node.right)
+            match node.operator:
+                case TokenType.PLUS: return left + right
+                case TokenType.MINUS: return left - right
+                case TokenType.STAR: return left * right
+                case TokenType.SLASH: return left / right
+                case TokenType.DOUBLESLASH: return left // right
+                case TokenType.PERCENT: return left % right
+                case TokenType.EQUAL: return left == right
+                case TokenType.GREATER: return left > right
+                case TokenType.LESS: return left < right
+                case TokenType.GREATEREQUAL: return left >= right
+                case TokenType.LESSEQUAL: return left <= right
+            
+            raise Exception(f"Unknown operator: {node.operator}")
+
+    def time(self) -> str:
+        return QtCore.QTime.currentTime().toString("HH:mm:ss")
+
+    def print(self, *args) -> None:
+        self.ui.txt_output.insertPlainText(f"[{self.time()}] " + (" ".join(str(arg) for arg in args) + "\n"))
+        # Scroll to the bottom
+        self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())
 
     def on_input(self) -> None:
         new_code = self.ui.txt_program.toPlainText()
@@ -78,7 +143,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._set_program(new_code, cursor_position + 1 * indent)
             elif added == "\t":
                 # Convert tab to spaces
-                print("Tab detected")
                 new_code = new_code[:cursor_position-1] + " " * 2 + new_code[cursor_position:]
                 self._set_program(new_code, cursor_position + 1)
 

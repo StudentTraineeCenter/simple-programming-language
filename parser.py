@@ -124,7 +124,6 @@ class Parser:
         
 
 if __name__ == "__main__":
-    lexer = Lexer().parse_file("examples/1.jsf")
-    statements = lexer.tokenize()
+    statements = Lexer.parse_file("examples/1.jsf").tokenize()
     nodes = Parser.parse(statements)
     print("\n", *nodes, sep="\n")

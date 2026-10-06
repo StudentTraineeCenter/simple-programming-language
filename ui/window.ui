@@ -250,6 +250,11 @@ p, li { white-space: pre-wrap; }
             <height>40</height>
            </size>
           </property>
+          <property name="font">
+           <font>
+            <family>Cascadia Code</family>
+           </font>
+          </property>
           <property name="lineWrapMode">
            <enum>QTextEdit::WidgetWidth</enum>
           </property>
