@@ -82,3 +82,8 @@ class IfStatement(SyntaxTreeNode):
 class StringLiteral(SyntaxTreeNode):
     value: str
 
+@dataclass
+class FunctionDefinition(SyntaxTreeNode):
+    name: str
+    params: list[str]
+    body: list[SyntaxTreeNode]

@@ -32,6 +32,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.nodes = []
         self.node_index = 0
 
+        self.variables: dict[str, Any] = {}
+        self.functions: dict[str, FunctionDefinition] = {}
+
         self.r_width = 16
         self.r_height = 10
 
@@ -51,63 +54,78 @@ class MainWindow(QtWidgets.QMainWindow):
             with open(selected_file, "r") as f:
                 self.current_code = f.read()
                 self.ui.txt_program.setPlainText(self.current_code)
-            print(f"Selected file: {selected_file}")
 
     def play(self) -> None:
-        statements = Lexer.parse_file("examples/1.jsf").tokenize()
-        self.nodes = Parser.parse(statements)
+        self.ui.txt_output.clear()
+
+        try:
+            statements = Lexer.parse_string(self.current_code).tokenize()
+            self.nodes = Parser.parse(statements)
+        except Exception as e:
+            self.print("Error:", e, color="red")
+            return
+    
         self.ui.btn_play.setDisabled(True)
         self.ui.btn_stop.setDisabled(False)
         self.timer.start(1000)
         self.node_index = 0
+        self.variables = {}
 
     def step(self) -> None:
         node = self.nodes[self.node_index]
         self.node_index += 1
 
-        if isinstance(node, FunctionCall):
-            if node.name == "print":
-                params = []
-                for param in node.params:
-                    params.append(self.eval(param))
-                self.print(*params)
+        self.eval(node)
 
         if self.node_index >= len(self.nodes):
-            self.ui.btn_play.setDisabled(False)
-            self.ui.btn_stop.setDisabled(True)
-            self.timer.stop()
+            self.stop()
 
     def eval(self, node: SyntaxTreeNode) -> Any:
-        if isinstance(node, StringLiteral):
-            return node.value
-        elif isinstance(node, Integer):
-            return node.value
-        elif isinstance(node, VariableReference):
-            # TODO
-            return node.name
-        elif isinstance(node, Operation):
-            left = self.eval(node.left)
-            right = self.eval(node.right)
-            match node.operator:
-                case TokenType.PLUS: return left + right
-                case TokenType.MINUS: return left - right
-                case TokenType.STAR: return left * right
-                case TokenType.SLASH: return left / right
-                case TokenType.DOUBLESLASH: return left // right
-                case TokenType.PERCENT: return left % right
-                case TokenType.EQUAL: return left == right
-                case TokenType.GREATER: return left > right
-                case TokenType.LESS: return left < right
-                case TokenType.GREATEREQUAL: return left >= right
-                case TokenType.LESSEQUAL: return left <= right
-            
-            raise Exception(f"Unknown operator: {node.operator}")
+        try:
+            if isinstance(node, StringLiteral):
+                return node.value
+            elif isinstance(node, Integer):
+                return node.value
+            elif isinstance(node, VariableReference):
+                if node.name in self.variables:
+                    return self.variables[node.name]
+                return node.name
+            elif isinstance(node, FunctionCall):
+                if node.name == "print":
+                    self.print(*(self.eval(param) for param in node.params))
+                elif node.name in self.functions:
+                    return self.eval(self.functions[node.name])
+            elif isinstance(node, Operation):
+                left = self.eval(node.left)
+                right = self.eval(node.right)
+                match node.operator:
+                    case TokenType.PLUS: return left + right
+                    case TokenType.MINUS: return left - right
+                    case TokenType.STAR: return left * right
+                    case TokenType.SLASH: return left / right
+                    case TokenType.DOUBLESLASH: return left // right
+                    case TokenType.PERCENT: return left % right
+                    case TokenType.EQUAL: return left == right
+                    case TokenType.GREATER: return left > right
+                    case TokenType.LESS: return left < right
+                    case TokenType.GREATEREQUAL: return left >= right
+                    case TokenType.LESSEQUAL: return left <= right
+                
+                raise Exception(f"Unknown operator: {node.operator}")
+        except Exception as e:
+            self.print("Error:", e, color="red")
+            self.stop()
+
+    def stop(self) -> None:
+        self.ui.btn_play.setDisabled(False)
+        self.ui.btn_stop.setDisabled(True)
+        self.timer.stop()
 
     def time(self) -> str:
         return QtCore.QTime.currentTime().toString("HH:mm:ss")
 
-    def print(self, *args) -> None:
-        self.ui.txt_output.insertPlainText(f"[{self.time()}] " + (" ".join(str(arg) for arg in args) + "\n"))
+    def print(self, *args, color: str = "black") -> None:
+        self.ui.txt_output.insertHtml(f'<span style="color: {color};">[{self.time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())
 
@@ -138,7 +156,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 
                 indent = len(last_line) - len(last_line.lstrip())
                 if last_line.strip().endswith(":"): indent += 2
-                print(indent)
                 new_code = new_code[:cursor_position] + " " * indent + new_code[cursor_position:]
                 self._set_program(new_code, cursor_position + 1 * indent)
             elif added == "\t":

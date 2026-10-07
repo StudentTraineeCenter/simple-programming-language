@@ -20,7 +20,7 @@ class Parser:
         return True
 
     @staticmethod
-    def parse(statements: list[Statement]) -> list[SyntaxTreeNode]:
+    def parse(statements: list[Statement], save: bool = False) -> list[SyntaxTreeNode]:
         nodes = []
 
         while statements:
@@ -38,6 +38,10 @@ class Parser:
                     params = Parser.parse_function_call(smt.tokens[token+1:])
                     nodes.append(FunctionCall(name=smt[0].value, params=params))
 
+        if save:
+            with open("examples/ast.txt", "w") as f:
+                for node in nodes:
+                    f.write(str(node) + "\n")
         return nodes
 
     @staticmethod
@@ -76,8 +80,6 @@ class Parser:
 
     @staticmethod
     def parse_expression(tokens: list[Token]) -> SyntaxTreeNode:
-        print("Parsing expression:", tokens)
-
         if len(tokens) == 1:
             token = tokens[0]
             if token.type == TokenType.INTEGER:

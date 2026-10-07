@@ -123,6 +123,8 @@ class Lexer:
             statement.indent = self.indent // 2
             statements.append(statement)
 
+        with open("examples/tokens.txt", "w") as f:
+            f.write("\n".join(statement.__repr__() for statement in statements))
         return statements
 
     def char(self, d: int = 0) -> str:
@@ -173,7 +175,7 @@ class Lexer:
 
         while True:
             if not self.advance():
-                break
+                raise Exception("Unterminated string literal")
 
             char = self.char()
 
