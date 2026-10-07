@@ -1,6 +1,5 @@
 
 from dataclasses import dataclass, field
-
 from token_type import OPERATORS, SPECIAL_CHARS, TokenType
 
 

@@ -21,7 +21,7 @@ class Parser:
 
     @staticmethod
     def parse(statements: list[Statement], save: bool = False) -> list[SyntaxTreeNode]:
-        nodes = []
+        nodes: list[SyntaxTreeNode] = []
 
         while statements:
             if not statements: break
@@ -37,11 +37,16 @@ class Parser:
                     # Function call
                     params = Parser.parse_function_call(smt.tokens[token+1:])
                     nodes.append(FunctionCall(name=smt[0].value, params=params))
+                else:
+                    raise Exception(f"Unexpected {smt[token].type.name}")
+            else:
+                raise Exception(f"Unexpected {smt[token].type.name}")
 
         if save:
             with open("examples/ast.txt", "w") as f:
                 for node in nodes:
-                    f.write(str(node) + "\n")
+                    f.write(node.__repr__() + "\n")
+        
         return nodes
 
     @staticmethod

@@ -1,6 +1,6 @@
 
-from calendar import c
 from math import ceil
+import traceback
 
 from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
@@ -60,9 +60,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
         try:
             statements = Lexer.parse_string(self.current_code).tokenize()
-            self.nodes = Parser.parse(statements)
+            self.nodes = Parser.parse(statements, True)
         except Exception as e:
             self.print("Error:", e, color="red")
+            print(traceback.format_exc())
             return
     
         self.ui.btn_play.setDisabled(True)
@@ -75,47 +76,53 @@ class MainWindow(QtWidgets.QMainWindow):
         node = self.nodes[self.node_index]
         self.node_index += 1
 
-        self.eval(node)
+        self.try_eval(node)
 
         if self.node_index >= len(self.nodes):
             self.stop()
 
     def eval(self, node: SyntaxTreeNode) -> Any:
+        if isinstance(node, StringLiteral):
+            return node.value
+        elif isinstance(node, Integer):
+            return node.value
+        elif isinstance(node, VariableReference):
+            if node.name in self.variables:
+                return self.variables[node.name]
+            return node.name
+        elif isinstance(node, FunctionCall):
+            if node.name == "print":
+                self.print(*(self.eval(param) for param in node.params))
+            elif node.name in self.functions:
+                return self.eval(self.functions[node.name])
+        elif isinstance(node, Operation):
+            left = self.eval(node.left)
+            right = self.eval(node.right)
+            if not isinstance(left, int) or not isinstance(right, int):
+                raise Exception(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__} - expected int, int")
+
+            match node.operator:
+                case TokenType.PLUS: return left + right
+                case TokenType.MINUS: return left - right
+                case TokenType.STAR: return left * right
+                case TokenType.SLASH: return left / right
+                case TokenType.DOUBLESLASH: return left // right
+                case TokenType.PERCENT: return left % right
+                case TokenType.EQUAL: return left == right
+                case TokenType.GREATER: return left > right
+                case TokenType.LESS: return left < right
+                case TokenType.GREATEREQUAL: return left >= right
+                case TokenType.LESSEQUAL: return left <= right
+            
+            raise Exception(f"Unknown operator: {node.operator}")
+
+    def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:
-            if isinstance(node, StringLiteral):
-                return node.value
-            elif isinstance(node, Integer):
-                return node.value
-            elif isinstance(node, VariableReference):
-                if node.name in self.variables:
-                    return self.variables[node.name]
-                return node.name
-            elif isinstance(node, FunctionCall):
-                if node.name == "print":
-                    self.print(*(self.eval(param) for param in node.params))
-                elif node.name in self.functions:
-                    return self.eval(self.functions[node.name])
-            elif isinstance(node, Operation):
-                left = self.eval(node.left)
-                right = self.eval(node.right)
-                match node.operator:
-                    case TokenType.PLUS: return left + right
-                    case TokenType.MINUS: return left - right
-                    case TokenType.STAR: return left * right
-                    case TokenType.SLASH: return left / right
-                    case TokenType.DOUBLESLASH: return left // right
-                    case TokenType.PERCENT: return left % right
-                    case TokenType.EQUAL: return left == right
-                    case TokenType.GREATER: return left > right
-                    case TokenType.LESS: return left < right
-                    case TokenType.GREATEREQUAL: return left >= right
-                    case TokenType.LESSEQUAL: return left <= right
-                
-                raise Exception(f"Unknown operator: {node.operator}")
+            return self.eval(node)
         except Exception as e:
             self.print("Error:", e, color="red")
             self.stop()
-
+        
     def stop(self) -> None:
         self.ui.btn_play.setDisabled(False)
         self.ui.btn_stop.setDisabled(True)
