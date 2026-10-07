@@ -20,6 +20,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.ui.actionOpen.triggered.connect(self.open_file)
         self.ui.btn_play.clicked.connect(self.play)
+        self.ui.btn_stop.clicked.connect(self.stop)
         self.ui.txt_program.textChanged.connect(self.on_input)
         self.canvas = QtGui.QPixmap()
         self.canvas_width = 0
@@ -37,6 +38,11 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.r_width = 16
         self.r_height = 10
+
+        self.robot_x = 0
+        self.robot_y = 0
+        self.dx = 1
+        self.dy = 0
 
         self.ui.btn_stop.setDisabled(True)
         self.show()
@@ -56,6 +62,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.ui.txt_program.setPlainText(self.current_code)
 
     def play(self) -> None:
+        self.stop()
         self.ui.txt_output.clear()
 
         try:
@@ -69,8 +76,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.btn_play.setDisabled(True)
         self.ui.btn_stop.setDisabled(False)
         self.timer.start(1000)
-        self.node_index = 0
-        self.variables = {}
+
+        self.draw()
 
     def step(self) -> None:
         node = self.nodes[self.node_index]
@@ -93,6 +100,10 @@ class MainWindow(QtWidgets.QMainWindow):
         elif isinstance(node, FunctionCall):
             if node.name == "print":
                 self.print(*(self.eval(param) for param in node.params))
+            elif node.name == "forward":
+                self.robot_x += self.dx
+                self.robot_y += self.dy
+                self.draw()
             elif node.name in self.functions:
                 return self.eval(self.functions[node.name])
         elif isinstance(node, Operation):
@@ -127,6 +138,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.btn_play.setDisabled(False)
         self.ui.btn_stop.setDisabled(True)
         self.timer.stop()
+
+        self.node_index = 0
+        self.variables = {}
+        self.robot_x = 0
+        self.robot_y = 0
+        self.dx = 1
+        self.dy = 0
 
     def time(self) -> str:
         return QtCore.QTime.currentTime().toString("HH:mm:ss")
@@ -191,7 +209,6 @@ class MainWindow(QtWidgets.QMainWindow):
             return
 
         self.canvas = QtGui.QPixmap(size)
-        self._clear()
 
         if self.canvas.width() / self.canvas.height() > self.r_width / self.r_height:
             self.canvas_height = size.height()
@@ -204,10 +221,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self.origin_x = 0
             self.origin_y = (size.height() - self.canvas_height) // 2
 
+        self.draw()
+
+    def draw(self) -> None:
+        self._clear()
         for x in range(self.r_width):
             for y in range(self.r_height):
                 self._draw_image("assets/ground.png", x, y)
-        self._draw_image("assets/robot_outline.png", 0, 0)
+        
+        self._draw_image("assets/robot_outline.png", self.robot_x, self.robot_y)
         self.ui.canvas.setPixmap(self.canvas)
 
     def _draw_image(self, image_path: str, x: int, y: int, size: int = 1) -> None:
