@@ -39,6 +39,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.r_width = 16
         self.r_height = 10
 
+        self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
+        self.grid[5][5] = 1
+        self.grid[6][5] = 2
+        self.grid[0][0] = 2
+
         self.robot_x = 0
         self.robot_y = 0
         self.dx = 1
@@ -101,9 +106,12 @@ class MainWindow(QtWidgets.QMainWindow):
             if node.name == "print":
                 self.print(*(self.eval(param) for param in node.params))
             elif node.name == "forward":
+                if not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy): return
                 self.robot_x += self.dx
                 self.robot_y += self.dy
                 self.draw()
+            elif node.name == "turn":
+                self.dx, self.dy = self.dy, -self.dx
             elif node.name in self.functions:
                 return self.eval(self.functions[node.name])
         elif isinstance(node, Operation):
@@ -141,16 +149,25 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.node_index = 0
         self.variables = {}
+        self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
         self.robot_x = 0
         self.robot_y = 0
         self.dx = 1
         self.dy = 0
 
+    def _can_enter(self, x: int, y: int) -> bool:
+        if not (0 <= x < self.r_width) or not (0 <= y < self.r_height): return False
+        if self.grid[x][y] == 1: return False
+        return True
+
     def time(self) -> str:
         return QtCore.QTime.currentTime().toString("HH:mm:ss")
 
     def print(self, *args, color: str = "black") -> None:
-        self.ui.txt_output.insertHtml(f'<span style="color: {color};">[{self.time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
+        cursor = self.ui.txt_output.textCursor()
+        cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
+        cursor.insertHtml(f'<span style="color: {color};">[{self.time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
+        self.ui.txt_output.setTextCursor(cursor)
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())
 
@@ -227,9 +244,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self._clear()
         for x in range(self.r_width):
             for y in range(self.r_height):
-                self._draw_image("assets/ground.png", x, y)
+                if self.grid[x][y] == 0:
+                    self._draw_image("assets/ground.png", x, y)
+                elif self.grid[x][y] == 1:
+                    self._draw_image("assets/wall.png", x, y)
+                elif self.grid[x][y] == 2:
+                    self._draw_image("assets/ground.png", x, y)
+                    self._draw_image("assets/rock.png", x, y)
         
-        self._draw_image("assets/robot_outline.png", self.robot_x, self.robot_y)
+        self._draw_image("assets/robot.png", self.robot_x, self.robot_y)
         self.ui.canvas.setPixmap(self.canvas)
 
     def _draw_image(self, image_path: str, x: int, y: int, size: int = 1) -> None:
