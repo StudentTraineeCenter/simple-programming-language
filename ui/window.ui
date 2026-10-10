@@ -117,26 +117,6 @@
           </property>
          </widget>
         </item>
-        <!-- <item>
-         <widget class="QPushButton" name="btn_refresh">
-          <property name="minimumSize">
-           <size>
-            <width>60</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-          <property name="icon">
-           <iconset>
-            <normaloff>assets/icons/refresh.png</normaloff>assets/icons/refresh.png</iconset>
-          </property>
-          <property name="shortcut">
-           <string>F5</string>
-          </property>
-         </widget>
-        </item> -->
         <item>
          <spacer name="horizontalSpacer_2">
           <property name="orientation">
@@ -193,6 +173,12 @@
             <width>100</width>
             <height>16777215</height>
            </size>
+          </property>
+          <property name="minimum">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <number>20</number>
           </property>
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -364,7 +350,6 @@ p, li { white-space: pre-wrap; }
   <tabstop>btn_play</tabstop>
   <tabstop>btn_stop</tabstop>
   <tabstop>btn_pause</tabstop>
-  <tabstop>btn_refresh</tabstop>
   <tabstop>slider_speed</tabstop>
   <tabstop>txt_program</tabstop>
  </tabstops>

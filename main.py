@@ -35,14 +35,12 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.variables: dict[str, Any] = {}
         self.functions: dict[str, FunctionDefinition] = {}
+        self.execution_period = 1000
 
         self.r_width = 16
         self.r_height = 10
 
-        self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
-        self.grid[5][5] = 1
-        self.grid[6][5] = 2
-        self.grid[0][0] = 2
+        self._setup_grid()
 
         self.robot_x = 0
         self.robot_y = 0
@@ -80,7 +78,8 @@ class MainWindow(QtWidgets.QMainWindow):
     
         self.ui.btn_play.setDisabled(True)
         self.ui.btn_stop.setDisabled(False)
-        self.timer.start(1000)
+        self.execution_period = 1000 // self.ui.slider_speed.value()
+        self.timer.start(self.execution_period)
 
         self.draw()
 
@@ -149,7 +148,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.node_index = 0
         self.variables = {}
-        self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
+        self._setup_grid()
         self.robot_x = 0
         self.robot_y = 0
         self.dx = 1
@@ -160,13 +159,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.grid[x][y] == 1: return False
         return True
 
-    def time(self) -> str:
+    def _time(self) -> str:
         return QtCore.QTime.currentTime().toString("HH:mm:ss")
 
     def print(self, *args, color: str = "black") -> None:
         cursor = self.ui.txt_output.textCursor()
         cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
-        cursor.insertHtml(f'<span style="color: {color};">[{self.time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
+        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
         self.ui.txt_output.setTextCursor(cursor)
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())
@@ -254,6 +253,12 @@ class MainWindow(QtWidgets.QMainWindow):
         
         self._draw_image("assets/robot.png", self.robot_x, self.robot_y)
         self.ui.canvas.setPixmap(self.canvas)
+
+    def _setup_grid(self) -> None:
+        self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
+        self.grid[5][5] = 1
+        self.grid[6][5] = 2
+        self.grid[0][0] = 2
 
     def _draw_image(self, image_path: str, x: int, y: int, size: int = 1) -> None:
         painter = self._painter()
