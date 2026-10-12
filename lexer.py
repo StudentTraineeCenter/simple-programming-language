@@ -63,7 +63,7 @@ class Lexer:
 
     def tokenize(self) -> list[Statement]:
         statements: list[Statement] = []
-        statement: Statement = Statement()
+        statement: Statement = Statement(line=self.lines[self.ln-1] if self.ln-1 < len(self.lines) else "", ln=self.ln)
         self.indent = 0
         self.is_start = True
 
@@ -82,7 +82,7 @@ class Lexer:
                         raise Error.from_token(f"Invalid indentation at line {statement.ln}", statement.tokens[-1] if statement.tokens else None)
                     statement.indent = self.indent // 2
                     statements.append(statement)
-                statement = Statement(ln=self.ln)
+                statement = Statement(ln=self.ln, line=self.lines[self.ln-1] if self.ln-1 < len(self.lines) else "")
                 self.advance()
                 self.is_start = True
 

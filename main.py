@@ -90,6 +90,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.draw()
 
     def step(self) -> None:
+        if self.node_index >= len(self.nodes):
+            self.stop(False)
+
         node = self.nodes[self.node_index]
         self.node_index += 1
 
@@ -106,7 +109,7 @@ class MainWindow(QtWidgets.QMainWindow):
         elif isinstance(node, VariableReference):
             if node.name in self.variables:
                 return self.variables[node.name]
-            return node.name
+            raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, FunctionCall):
             if node.name == "print":
                 self.print(*(self.eval(param) for param in node.params))
@@ -185,7 +188,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def print(self, *args, color: str = "black") -> None:
         cursor = self.ui.txt_output.textCursor()
         cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
-        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg.replace("\n", "<br>")) for arg in args) + "</span><br>"))
+        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg).replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") for arg in args) + "</span><br>"))
         self.ui.txt_output.setTextCursor(cursor)
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())

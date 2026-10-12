@@ -36,10 +36,12 @@ class Parser:
                 token += 1
                 if Parser.expect(smt.tokens, token, TokenType.LPAREN):
                     # Function call
-                    params = Parser.parse_function_call(smt.tokens[token+1:])
+                    params = Parser.parse_function_call(smt.tokens[token+1:], smt)
                     nodes.append(FunctionCall(name=smt[0].value, params=params, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
-                    raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
+                    if token < len(smt.tokens):
+                        raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
+                    raise Error.from_token(f"Unexpected end of statement", smt[token-1])
             else:
                 raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
 
@@ -51,7 +53,7 @@ class Parser:
         return nodes
 
     @staticmethod
-    def parse_function_call(tokens: list[Token]) -> list[SyntaxTreeNode]:
+    def parse_function_call(tokens: list[Token], statement: Statement) -> list[SyntaxTreeNode]:
         params = []
         current_param = []
         paren_count = 1
@@ -59,6 +61,8 @@ class Parser:
 
         while True:
             if token >= len(tokens):
+                if not tokens:
+                    raise Error("Parentheses never closed", statement.ln, statement.line, 0, len(statement.line))
                 raise Error.from_token("Parentheses never closed", tokens[-1])
             
             if Parser.expect(tokens, token, TokenType.LPAREN):
