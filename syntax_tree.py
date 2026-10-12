@@ -1,12 +1,15 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from token_type import TokenType
 
 
+@dataclass
 class SyntaxTreeNode:
-    data: dict[str, Any]
+    line_n: int = field(default=0, kw_only=True)
+    column: int = field(default=0, kw_only=True)
+    length: int = field(default=0, kw_only=True)
 
     def __repr__(self):
         return self.print()

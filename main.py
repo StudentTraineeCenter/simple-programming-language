@@ -6,6 +6,7 @@ from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
+from error import Error
 from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
 
@@ -49,6 +50,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.ui.btn_stop.setDisabled(True)
         self.show()
+        self.ui.txt_program.setFocus()
         self._resize_canvas()
 
     def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
@@ -71,6 +73,10 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             statements = Lexer.parse_string(self.current_code).tokenize()
             self.nodes = Parser.parse(statements, True)
+        except Error as e:
+            self.print(str(e), color="red")
+            print(traceback.format_exc())
+            return
         except Exception as e:
             self.print("Error:", e, color="red")
             print(traceback.format_exc())
@@ -90,7 +96,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.try_eval(node)
 
         if self.node_index >= len(self.nodes):
-            self.stop()
+            self.stop(False)
 
     def eval(self, node: SyntaxTreeNode) -> Any:
         if isinstance(node, StringLiteral):
@@ -105,19 +111,31 @@ class MainWindow(QtWidgets.QMainWindow):
             if node.name == "print":
                 self.print(*(self.eval(param) for param in node.params))
             elif node.name == "forward":
-                if not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy): return
+                if not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy):
+                    self.print("Cannot move forward, wall in the way!", color="orange")
+                    return
                 self.robot_x += self.dx
                 self.robot_y += self.dy
                 self.draw()
             elif node.name == "turn":
-                self.dx, self.dy = self.dy, -self.dx
+                self.dx, self.dy = -self.dy, self.dx
+            elif node.name == "place":
+                if self.grid[self.robot_x][self.robot_y] == 2:
+                    self.print("A rock is already placed here!", color="orange")
+                self.grid[self.robot_x][self.robot_y] = 2
+                self.draw()
+            elif node.name == "pickup":
+                if self.grid[self.robot_x][self.robot_y] != 2:
+                    self.print("No rock to pick up here!", color="orange")
+                self.grid[self.robot_x][self.robot_y] = 0
+                self.draw()
             elif node.name in self.functions:
                 return self.eval(self.functions[node.name])
         elif isinstance(node, Operation):
             left = self.eval(node.left)
             right = self.eval(node.right)
             if not isinstance(left, int) or not isinstance(right, int):
-                raise Exception(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__} - expected int, int")
+                raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__} - expected int, int", node.line_n, self._line(node.line_n), node.column, node.length)
 
             match node.operator:
                 case TokenType.PLUS: return left + right
@@ -141,13 +159,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self.print("Error:", e, color="red")
             self.stop()
         
-    def stop(self) -> None:
+    def stop(self, restart: bool = True) -> None:
         self.ui.btn_play.setDisabled(False)
         self.ui.btn_stop.setDisabled(True)
         self.timer.stop()
-
+        if restart: self.restart()
         self.node_index = 0
         self.variables = {}
+
+    def restart(self) -> None:
         self._setup_grid()
         self.robot_x = 0
         self.robot_y = 0
@@ -165,7 +185,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def print(self, *args, color: str = "black") -> None:
         cursor = self.ui.txt_output.textCursor()
         cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
-        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg) for arg in args) + "</span><br>"))
+        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg.replace("\n", "<br>")) for arg in args) + "</span><br>"))
         self.ui.txt_output.setTextCursor(cursor)
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())
@@ -256,9 +276,12 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _setup_grid(self) -> None:
         self.grid = [[0 for _ in range(self.r_height)] for _ in range(self.r_width)]
-        self.grid[5][5] = 1
-        self.grid[6][5] = 2
-        self.grid[0][0] = 2
+
+    def _line(self, line_n: int) -> str:
+        lines = self.current_code.splitlines()
+        if 0 <= line_n - 1 < len(lines):
+            return lines[line_n - 1]
+        return ""
 
     def _draw_image(self, image_path: str, x: int, y: int, size: int = 1) -> None:
         painter = self._painter()

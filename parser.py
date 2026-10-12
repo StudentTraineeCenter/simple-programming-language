@@ -1,4 +1,5 @@
 
+from error import Error
 from lexer import Lexer, Statement, Token
 from syntax_tree import *
 from token_type import OPERATOR_PRIORITY, TokenType
@@ -12,10 +13,10 @@ class Parser:
     @staticmethod
     def expect(tokens: list[Token], index: int, token_type: TokenType, enforce: bool = False) -> bool:
         if index >= len(tokens):
-            if enforce: raise Exception("Unexpected end of statement")
+            if enforce: raise Error.from_token("Unexpected end of statement", tokens[-1])
             return False
         elif tokens[index].type != token_type:
-            if enforce: raise Exception(f"Expected {token_type.name}, got {tokens[index].type.name}")
+            if enforce: raise Error.from_token(f"Expected {token_type.name}, got {tokens[index].type.name}", tokens[index])
             return False
         return True
 
@@ -36,11 +37,11 @@ class Parser:
                 if Parser.expect(smt.tokens, token, TokenType.LPAREN):
                     # Function call
                     params = Parser.parse_function_call(smt.tokens[token+1:])
-                    nodes.append(FunctionCall(name=smt[0].value, params=params))
+                    nodes.append(FunctionCall(name=smt[0].value, params=params, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
-                    raise Exception(f"Unexpected {smt[token].type.name}")
+                    raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
             else:
-                raise Exception(f"Unexpected {smt[token].type.name}")
+                raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
 
         if save:
             with open("examples/ast.txt", "w") as f:
@@ -58,7 +59,7 @@ class Parser:
 
         while True:
             if token >= len(tokens):
-                raise Exception("Parentheses never closed")
+                raise Error.from_token("Parentheses never closed", tokens[-1])
             
             if Parser.expect(tokens, token, TokenType.LPAREN):
                 paren_count += 1
@@ -69,13 +70,13 @@ class Parser:
                         params.append(Parser.parse_expression(current_param))
 
                     if token != len(tokens) - 1:
-                        raise Exception("Unexpected tokens after closing parenthesis")
+                        raise Error.from_token("Unexpected tokens after closing parenthesis", tokens[-1])
 
                     return params
             
             if paren_count == 1 and Parser.expect(tokens, token, TokenType.COMMA):
                 if not current_param:
-                    raise Exception("Expected parameter before comma")
+                    raise Error.from_token("Expected parameter before comma", tokens[token])
                 params.append(Parser.parse_expression(current_param))
                 current_param = []
             else:
@@ -88,13 +89,13 @@ class Parser:
         if len(tokens) == 1:
             token = tokens[0]
             if token.type == TokenType.INTEGER:
-                return Integer(value=int(token.value))
+                return Integer(value=int(token.value), line_n=token.ln, column=token.cn, length=token.len)
             elif token.type == TokenType.STRING:
-                return StringLiteral(value=token.value)
+                return StringLiteral(value=token.value, line_n=token.ln, column=token.cn, length=token.len)
             elif token.type == TokenType.IDENTIFIER:
-                return VariableReference(name=token.value)
+                return VariableReference(name=token.value, line_n=token.ln, column=token.cn, length=token.len)
             else:
-                raise Exception(f"Unexpected token type: {token.type.name}")
+                raise Error.from_token(f"Unexpected token: {token.type.name}", token)
         
         elif tokens[0].type == TokenType.LPAREN and tokens[-1].type == TokenType.RPAREN:
             return Parser.parse_expression(tokens[1:-1])
@@ -115,10 +116,10 @@ class Parser:
                     op_index = i
 
         if depth != 0:
-            raise Exception("Unbalanced parentheses in expression")
+            raise Error.from_token("Unbalanced parentheses in expression", tokens[-1])
 
         if op_index == -1:
-            raise Exception("No operator found in expression")
+            raise Error.from_token("No operator found in expression", tokens[-1])
 
         left_tokens = tokens[:op_index]
         right_tokens = tokens[op_index+1:]
@@ -127,7 +128,7 @@ class Parser:
         left_node = Parser.parse_expression(left_tokens)
         right_node = Parser.parse_expression(right_tokens)
 
-        return Operation(left=left_node, operator=op_token.type, right=right_node)
+        return Operation(left=left_node, operator=op_token.type, right=right_node, line_n=op_token.ln, column=op_token.cn, length=op_token.len)
         
 
 if __name__ == "__main__":

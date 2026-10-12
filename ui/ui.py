@@ -116,6 +116,7 @@ class Ui_MainWindow(object):
         self.slider_speed.setMaximumSize(QSize(100, 16777215))
         self.slider_speed.setMinimum(1)
         self.slider_speed.setMaximum(20)
+        self.slider_speed.setValue(3)
         self.slider_speed.setOrientation(Qt.Horizontal)
 
         self.horizontalLayout_4.addWidget(self.slider_speed)
@@ -198,10 +199,9 @@ class Ui_MainWindow(object):
         self.statusbar = QStatusBar(MainWindow)
         self.statusbar.setObjectName(u"statusbar")
         MainWindow.setStatusBar(self.statusbar)
+        QWidget.setTabOrder(self.txt_program, self.btn_play)
         QWidget.setTabOrder(self.btn_play, self.btn_stop)
-        QWidget.setTabOrder(self.btn_stop, self.btn_pause)
-        QWidget.setTabOrder(self.btn_pause, self.slider_speed)
-        QWidget.setTabOrder(self.slider_speed, self.txt_program)
+        QWidget.setTabOrder(self.btn_stop, self.slider_speed)
 
         self.menubar.addAction(self.menuFile.menuAction())
         self.menuFile.addAction(self.actionNew)

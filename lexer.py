@@ -1,5 +1,6 @@
 
 from dataclasses import dataclass, field
+from error import Error
 from token_type import OPERATORS, SPECIAL_CHARS, TokenType
 
 
@@ -27,6 +28,7 @@ class Token:
     cn: int = 0
     pos: int = 0
     len: int = 0
+    line: str = ""
 
     def __repr__(self):
         if self.value: return f"{self.type.name}({self.value})"
@@ -43,12 +45,14 @@ class Lexer:
         self.is_start = True
         self.indent = 0
         self.tokens = []
+        self.lines = []
 
     @classmethod
     def parse_string(cls, text: str) -> 'Lexer':
         lexer = cls()
         lexer.text = text
         lexer.len = len(text)
+        lexer.lines = text.splitlines()
         return lexer
 
     @classmethod
@@ -75,7 +79,7 @@ class Lexer:
                 # New line, create a new statement
                 if statement:
                     if self.indent % 2 != 0:
-                        raise Exception(f"Invalid indentation at line {statement.ln}")
+                        raise Error.from_token(f"Invalid indentation at line {statement.ln}", statement.tokens[-1] if statement.tokens else None)
                     statement.indent = self.indent // 2
                     statements.append(statement)
                 statement = Statement(ln=self.ln)
@@ -114,11 +118,11 @@ class Lexer:
                 statement.tokens.append(self.read_operator())
 
             else:
-                raise Exception(f"Unknown character: {char}")
+                raise Error.from_token(f"Unknown character: {char}", None)
 
         if statement:
             if self.indent % 2 != 0:
-                raise Exception(f"Invalid indentation at line {statement.ln}")
+                raise Error(f"Invalid indentation", statement.ln, statement.line, 0, statement.indent)
             statement.indent = self.indent // 2
             statements.append(statement)
 
@@ -165,7 +169,7 @@ class Lexer:
             number += self.char()
             self.advance()
 
-        return Token(type=TokenType.INTEGER, value=number, ln=ln, cn=cn, pos=pos, len=len(number))
+        return Token(type=TokenType.INTEGER, value=number, ln=ln, cn=cn, pos=pos, len=len(number), line=self.line)
 
     def read_string(self) -> Token:
         string = ""
@@ -174,7 +178,7 @@ class Lexer:
 
         while True:
             if not self.advance():
-                raise Exception("Unterminated string literal")
+                raise Error("Unterminated string literal", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, self.cn - cn)
 
             char = self.char()
 
@@ -183,13 +187,13 @@ class Lexer:
             elif char == "\"" and not escaped:
                 break
             elif char == "\n":
-                raise Exception("Unterminated string literal")
+                raise Error("Unterminated string literal", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, self.cn - cn)
             else:
                 string += char
                 escaped = False
 
         self.advance()
-        return Token(type=TokenType.STRING, value=string, ln=ln, cn=cn, pos=pos, len=len(string))
+        return Token(type=TokenType.STRING, value=string, ln=ln, cn=cn, pos=pos, len=len(string), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
 
     def read_word(self) -> Token:
         word = ""
@@ -199,7 +203,7 @@ class Lexer:
             word += self.char()
             self.advance()
 
-        return Token(type=TokenType.IDENTIFIER, value=word, ln=ln, cn=cn, pos=pos, len=len(word))
+        return Token(type=TokenType.IDENTIFIER, value=word, ln=ln, cn=cn, pos=pos, len=len(word), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
 
     def read_operator(self) -> Token:
         op = self.char()
@@ -248,9 +252,9 @@ class Lexer:
             type = TokenType.COLON
 
         if type == TokenType.UNKNOWN:
-            raise Exception(f"Unknown operator: {op}")
+            raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
 
-        return Token(type=type, value="", ln=ln, cn=cn, pos=pos, len=self.pos-pos)
+        return Token(type=type, value="", ln=ln, cn=cn, pos=pos, len=self.pos-pos, line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
         
                 
 if __name__ == "__main__":
