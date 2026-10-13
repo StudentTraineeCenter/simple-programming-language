@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass, field
 from error import Error
-from token_type import OPERATORS, SPECIAL_CHARS, TokenType
+from token_type import KEYWORDS, OPERATORS, SPECIAL_CHARS, TokenType
 
 
 @dataclass
@@ -84,6 +84,7 @@ class Lexer:
                     statements.append(statement)
                 statement = Statement(ln=self.ln, line=self.lines[self.ln-1] if self.ln-1 < len(self.lines) else "")
                 self.advance()
+                self.indent = 0
                 self.is_start = True
 
             elif char == " ":
@@ -203,7 +204,9 @@ class Lexer:
             word += self.char()
             self.advance()
 
-        return Token(type=TokenType.IDENTIFIER, value=word, ln=ln, cn=cn, pos=pos, len=len(word), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
+        type, value = (TokenType.IDENTIFIER, word) if word not in KEYWORDS else (KEYWORDS[word], "")
+        
+        return Token(type=type, value=value, ln=ln, cn=cn, pos=pos, len=len(word), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
 
     def read_operator(self) -> Token:
         op = self.char()

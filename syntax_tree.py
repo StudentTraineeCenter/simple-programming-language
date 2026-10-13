@@ -25,6 +25,8 @@ class SyntaxTreeNode:
             return result.rstrip("\n")
         
         for n, key in enumerate(data.keys()):
+            if key in ["line_n", "column", "length"]:
+                continue
             value = getattr(self, key, "")
             result += " "
             result += "".join("│ " if c else "  " for c in connect)

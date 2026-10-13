@@ -32,7 +32,30 @@ class Parser:
 
             token = 0
 
-            if Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
+            if Parser.expect(smt.tokens, token, TokenType.IF):
+                Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
+                token += 1
+                condition = Parser.parse_expression(smt.tokens[token:-1])
+                then_branch = []
+                else_branch = []
+                indent = smt.indent + 1
+                while statements and (not statements[0] or statements[0].indent >= indent):
+                    then_branch.append(statements.pop(0))
+                if not then_branch:
+                    raise Error.from_token("Expected indented block after if statement", smt[-1])
+                if Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
+                    smt = statements.pop(0)
+                    if len(smt.tokens) != 2 or smt.tokens[1].type != TokenType.COLON:
+                        raise Error.from_token("Expected ':' after else", smt[-1])
+                    while statements and (not statements[0] or statements[0].indent >= indent):
+                        else_branch.append(statements.pop(0))
+
+                inner_nodes = Parser.parse(then_branch, save=save)
+                else_nodes = Parser.parse(else_branch, save=save)
+                nodes.append(IfStatement(condition=condition, then_branch=inner_nodes, else_branch=else_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                continue
+
+            elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
                 token += 1
                 if Parser.expect(smt.tokens, token, TokenType.LPAREN):
                     # Function call

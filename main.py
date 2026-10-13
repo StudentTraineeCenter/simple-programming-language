@@ -154,6 +154,17 @@ class MainWindow(QtWidgets.QMainWindow):
                 case TokenType.LESSEQUAL: return left <= right
             
             raise Exception(f"Unknown operator: {node.operator}")
+        elif isinstance(node, IfStatement):
+            condition = self.eval(node.condition)
+            if not isinstance(condition, bool):
+                raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+            
+            if condition:
+                for stmt in node.then_branch:
+                    self.eval(stmt)
+            else:
+                for stmt in node.else_branch:
+                    self.eval(stmt)
 
     def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:

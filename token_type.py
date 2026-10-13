@@ -3,9 +3,11 @@ from dataclasses import dataclass
 from enum import Enum, auto
 
 class TokenType(Enum):
-    KEYWORD     = auto()
     IDENTIFIER  = auto()
     TYPE        = auto()
+
+    IF          = auto()
+    ELSE        = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -36,6 +38,10 @@ class TokenType(Enum):
 
 OPERATORS = ["=", "+", "-", "*", "/", "%", "//", ">", "<", ">=", "<=", "=="]
 SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":"]
+KEYWORDS = {
+    "if": TokenType.IF,
+    "else": TokenType.ELSE,
+}
 
 # Highest priority operators split first
 OPERATOR_PRIORITY = {
