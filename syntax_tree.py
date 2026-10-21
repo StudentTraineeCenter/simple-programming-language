@@ -84,6 +84,13 @@ class IfStatement(SyntaxTreeNode):
     else_branch: list[SyntaxTreeNode]
 
 @dataclass
+class ForLoop(SyntaxTreeNode):
+    variable: str
+    start: SyntaxTreeNode
+    end: SyntaxTreeNode
+    body: list[SyntaxTreeNode]
+
+@dataclass
 class StringLiteral(SyntaxTreeNode):
     value: str
 

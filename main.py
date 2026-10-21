@@ -137,23 +137,34 @@ class MainWindow(QtWidgets.QMainWindow):
         elif isinstance(node, Operation):
             left = self.eval(node.left)
             right = self.eval(node.right)
-            if not isinstance(left, int) or not isinstance(right, int):
-                raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__} - expected int, int", node.line_n, self._line(node.line_n), node.column, node.length)
-
-            match node.operator:
-                case TokenType.PLUS: return left + right
-                case TokenType.MINUS: return left - right
-                case TokenType.STAR: return left * right
-                case TokenType.SLASH: return left / right
-                case TokenType.DOUBLESLASH: return left // right
-                case TokenType.PERCENT: return left % right
-                case TokenType.EQUAL: return left == right
-                case TokenType.GREATER: return left > right
-                case TokenType.LESS: return left < right
-                case TokenType.GREATEREQUAL: return left >= right
-                case TokenType.LESSEQUAL: return left <= right
+            print(f"Evaluating operation: {left} ({type(left).__name__}) {node.operator.name} {right} ({type(right).__name__})")
             
-            raise Exception(f"Unknown operator: {node.operator}")
+            match node.operator:
+                case TokenType.PLUS:
+                    if self._is_number(left, right): return left + right
+                    if self._is_string(left, right): return left + right
+                case TokenType.MINUS:
+                    if self._is_number(left, right): return left - right
+                case TokenType.STAR:
+                    if self._is_number(left, right): return left * right
+                # case TokenType.SLASH:
+                    # if self._is_number(left, right): return left / right
+                case TokenType.DOUBLESLASH:
+                    if self._is_number(left, right): return left // right
+                case TokenType.PERCENT:
+                    if self._is_number(left, right): return left % right
+                case TokenType.EQUAL:
+                    return left == right
+                case TokenType.GREATER:
+                    if self._is_number(left, right): return left > right
+                case TokenType.LESS:
+                    if self._is_number(left, right): return left < right
+                case TokenType.GREATEREQUAL:
+                    if self._is_number(left, right): return left >= right
+                case TokenType.LESSEQUAL:
+                    if self._is_number(left, right): return left <= right
+                case _: raise Error(f"Unknown operator: {node.operator}", node.line_n, self._line(node.line_n), node.column, node.length)
+            raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, IfStatement):
             condition = self.eval(node.condition)
             if not isinstance(condition, bool):
@@ -165,6 +176,16 @@ class MainWindow(QtWidgets.QMainWindow):
             else:
                 for stmt in node.else_branch:
                     self.eval(stmt)
+        elif isinstance(node, ForLoop):
+            start = self.eval(node.start)
+            end = self.eval(node.end)
+            if not self._is_number(start, end):
+                raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
+            for i in range(start, end):
+                self.variables[node.variable] = i
+                for stmt in node.body:
+                    self.eval(stmt)
+                self.variables.pop(node.variable)
 
     def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:
@@ -196,10 +217,29 @@ class MainWindow(QtWidgets.QMainWindow):
     def _time(self) -> str:
         return QtCore.QTime.currentTime().toString("HH:mm:ss")
 
+    def _is_number(self, *args) -> bool:
+        for arg in args:
+            if not isinstance(arg, int):
+                return False
+        return True
+
+    def _is_string(self, *args) -> bool:
+        for arg in args:
+            if not isinstance(arg, str):
+                return False
+        return True
+
+    def _str(self, obj: Any) -> str:
+        if obj is True: return "true"
+        if obj is False: return "false"
+        if obj is None: return "null"
+        return str(obj)
+
     def print(self, *args, color: str = "black") -> None:
+        args = [self._str(arg).replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") for arg in args]
         cursor = self.ui.txt_output.textCursor()
         cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
-        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] ' + (" ".join(str(arg).replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") for arg in args) + "</span><br>"))
+        cursor.insertHtml(f'<span style="color: {color};">[{self._time()}] {" ".join(args)}</span><br>')
         self.ui.txt_output.setTextCursor(cursor)
         # Scroll to the bottom
         self.ui.txt_output.verticalScrollBar().setValue(self.ui.txt_output.verticalScrollBar().maximum())

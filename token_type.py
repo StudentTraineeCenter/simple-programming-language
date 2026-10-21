@@ -8,6 +8,9 @@ class TokenType(Enum):
 
     IF          = auto()
     ELSE        = auto()
+    FOR         = auto()
+    FROM        = auto()
+    TO          = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -41,6 +44,9 @@ SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":"]
 KEYWORDS = {
     "if": TokenType.IF,
     "else": TokenType.ELSE,
+    "for": TokenType.FOR,
+    "from": TokenType.FROM,
+    "to": TokenType.TO,
 }
 
 # Highest priority operators split first
