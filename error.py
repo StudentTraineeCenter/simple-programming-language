@@ -16,3 +16,9 @@ class Error(Exception):
         if token is None:
             return Exception(message)
         return cls(message, token.ln, token.line, token.cn, token.len)
+
+class ContinueError(Exception):
+    pass
+
+class BreakError(Exception):
+    pass

@@ -105,3 +105,11 @@ class FunctionDefinition(SyntaxTreeNode):
     name: str
     params: list[str]
     body: list[SyntaxTreeNode]
+
+@dataclass
+class Continue(SyntaxTreeNode):
+    pass
+
+@dataclass
+class Break(SyntaxTreeNode):
+    pass

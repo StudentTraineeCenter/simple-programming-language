@@ -43,7 +43,7 @@ class Parser:
                     then_branch.append(statements.pop(0))
                 if not then_branch:
                     raise Error.from_token("Expected indented block after if statement", smt[-1])
-                if Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
+                if statements and Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
                     smt = statements.pop(0)
                     if len(smt.tokens) != 2 or smt.tokens[1].type != TokenType.COLON:
                         raise Error.from_token("Expected ':' after else", smt[-1])
@@ -112,13 +112,20 @@ class Parser:
                     if token < len(smt.tokens):
                         raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
                     raise Error.from_token(f"Unexpected end of statement", smt[token-1])
+            elif Parser.expect(smt.tokens, token, TokenType.CONTINUE):
+                if len(smt.tokens) != 1:
+                    raise Error.from_token("Unexpected tokens after continue", smt[1])
+                nodes.append(Continue(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
+            elif Parser.expect(smt.tokens, token, TokenType.BREAK):
+                if len(smt.tokens) != 1:
+                    raise Error.from_token("Unexpected tokens after break", smt[1])
+                nodes.append(Break(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
             else:
                 raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
 
         if save:
             with open("examples/ast.txt", "w", encoding="utf-8") as f:
                 for node in nodes:
-                    print(node.__str__())
                     f.write(node.__str__() + "\n")
         
         return nodes
@@ -204,9 +211,3 @@ class Parser:
         right_node = Parser.parse_expression(right_tokens)
 
         return Operation(left=left_node, operator=op_token.type, right=right_node, line_n=op_token.ln, column=op_token.cn, length=op_token.len)
-        
-
-if __name__ == "__main__":
-    statements = Lexer.parse_file("examples/1.jsf").tokenize()
-    nodes = Parser.parse(statements)
-    print("\n", *nodes, sep="\n")

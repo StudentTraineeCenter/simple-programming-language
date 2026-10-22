@@ -12,6 +12,8 @@ class TokenType(Enum):
     FROM        = auto()
     TO          = auto()
     WHILE       = auto()
+    CONTINUE    = auto()
+    BREAK       = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -49,6 +51,8 @@ KEYWORDS = {
     "from": TokenType.FROM,
     "to": TokenType.TO,
     "while": TokenType.WHILE,
+    "continue": TokenType.CONTINUE,
+    "break": TokenType.BREAK,
 }
 
 # Highest priority operators split first

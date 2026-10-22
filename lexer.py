@@ -258,7 +258,3 @@ class Lexer:
             raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
 
         return Token(type=type, value="", ln=ln, cn=cn, pos=pos, len=self.pos-pos, line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
-        
-                
-if __name__ == "__main__":
-    print(*Lexer().parse_file("examples/1.jsf").tokenize(), sep="\n")

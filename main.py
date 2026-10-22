@@ -7,7 +7,7 @@ from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
-from error import Error
+from error import BreakError, ContinueError, Error
 from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
 
@@ -121,6 +121,10 @@ class MainWindow(QtWidgets.QMainWindow):
                         self.variables[node.variable] = i
                     try:
                         yield from self._execute_nodes(node.body)
+                    except BreakError:
+                        break
+                    except ContinueError:
+                        continue
                     finally:
                         if node.variable != "_":
                             self.variables.pop(node.variable, None)
@@ -133,7 +137,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     if not isinstance(condition, bool):
                         raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
                     while condition:
-                        yield from self._execute_nodes(node.body)
+                        try:
+                            yield from self._execute_nodes(node.body)
+                        except BreakError:
+                            break
+                        except ContinueError:
+                            pass
                         if variable != "_":
                             self.variables[variable] += 1
                         condition = self.eval(node.condition)
@@ -144,6 +153,10 @@ class MainWindow(QtWidgets.QMainWindow):
                         self.variables.pop(variable, None)
             else:
                 yield node
+                if isinstance(node, Break):
+                    raise BreakError
+                if isinstance(node, Continue):
+                    raise ContinueError
 
     def eval(self, node: SyntaxTreeNode) -> Any:
         if isinstance(node, StringLiteral):
@@ -151,7 +164,13 @@ class MainWindow(QtWidgets.QMainWindow):
         elif isinstance(node, Integer):
             return node.value
         elif isinstance(node, VariableReference):
-            if node.name in self.variables:
+            if node.name == "true":
+                return True
+            elif node.name == "false":
+                return False
+            elif node.name == "null":
+                return None
+            elif node.name in self.variables:
                 return self.variables[node.name]
             raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, FunctionCall):
@@ -241,6 +260,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.eval(stmt)
                 condition = self.eval(node.condition)
             self.variables.pop(variable)
+        elif isinstance(node, Continue):
+            return
+        elif isinstance(node, Break):
+            return
 
     def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:
