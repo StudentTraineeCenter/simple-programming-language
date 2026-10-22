@@ -1,6 +1,7 @@
 
 from math import ceil
 import traceback
+from collections.abc import Iterator
 
 from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
@@ -32,7 +33,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer.timeout.connect(self.step)
 
         self.nodes = []
-        self.node_index = 0
+        self.execution: Iterator[SyntaxTreeNode] | None = None
 
         self.variables: dict[str, Any] = {}
         self.functions: dict[str, FunctionDefinition] = {}
@@ -81,7 +82,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.print("Error:", e, color="red")
             print(traceback.format_exc())
             return
-    
+        
+        self.execution = self._execute_nodes(self.nodes)
         self.ui.btn_play.setDisabled(True)
         self.ui.btn_stop.setDisabled(False)
         self.execution_period = 1000 // self.ui.slider_speed.value()
@@ -90,16 +92,58 @@ class MainWindow(QtWidgets.QMainWindow):
         self.draw()
 
     def step(self) -> None:
-        if self.node_index >= len(self.nodes):
-            self.stop(False)
+        if self.execution is None:
+            self.execution = self._execute_nodes(self.nodes)
 
-        node = self.nodes[self.node_index]
-        self.node_index += 1
+        try:
+            node = next(self.execution)
+        except StopIteration:
+            self.stop(False)
+            return
 
         self.try_eval(node)
 
-        if self.node_index >= len(self.nodes):
-            self.stop(False)
+    def _execute_nodes(self, nodes: list[SyntaxTreeNode]) -> Iterator[SyntaxTreeNode]:
+        for node in nodes:
+            if isinstance(node, IfStatement):
+                condition = self.eval(node.condition)
+                if not isinstance(condition, bool):
+                    raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                branch = node.then_branch if condition else node.else_branch
+                yield from self._execute_nodes(branch)
+            elif isinstance(node, ForLoop):
+                start = self.eval(node.start)
+                end = self.eval(node.end)
+                if not self._is_number(start, end):
+                    raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
+                for i in range(start, end):
+                    if node.variable != "_":
+                        self.variables[node.variable] = i
+                    try:
+                        yield from self._execute_nodes(node.body)
+                    finally:
+                        if node.variable != "_":
+                            self.variables.pop(node.variable, None)
+            elif isinstance(node, WhileLoop):
+                variable = node.variable
+                if variable != "_":
+                    self.variables[variable] = 0
+                try:
+                    condition = self.eval(node.condition)
+                    if not isinstance(condition, bool):
+                        raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                    while condition:
+                        yield from self._execute_nodes(node.body)
+                        if variable != "_":
+                            self.variables[variable] += 1
+                        condition = self.eval(node.condition)
+                        if not isinstance(condition, bool):
+                            raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                finally:
+                    if variable != "_":
+                        self.variables.pop(variable, None)
+            else:
+                yield node
 
     def eval(self, node: SyntaxTreeNode) -> Any:
         if isinstance(node, StringLiteral):
@@ -210,7 +254,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.btn_stop.setDisabled(True)
         self.timer.stop()
         if restart: self.restart()
-        self.node_index = 0
+        self.execution = None
         self.variables = {}
 
     def restart(self) -> None:
