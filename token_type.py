@@ -11,6 +11,7 @@ class TokenType(Enum):
     FOR         = auto()
     FROM        = auto()
     TO          = auto()
+    WHILE       = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -47,6 +48,7 @@ KEYWORDS = {
     "for": TokenType.FOR,
     "from": TokenType.FROM,
     "to": TokenType.TO,
+    "while": TokenType.WHILE,
 }
 
 # Highest priority operators split first

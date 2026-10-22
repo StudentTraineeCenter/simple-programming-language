@@ -63,31 +63,44 @@ class Parser:
                 var_name = smt[token].value
                 token += 1
                 from_value = Integer(value=0, line_n=smt[0].ln, column=smt[0].cn, length=0)
-                if Parser.expect(smt.tokens, token, TokenType.FROM):
-                    token += 1
-                    expression = []
-                    parens = 0
-                    while token < len(smt.tokens) and (parens > 0 or smt.tokens[token].type != TokenType.TO):
-                        if smt.tokens[token].type == TokenType.LPAREN:
-                            parens += 1
-                        elif smt.tokens[token].type == TokenType.RPAREN:
-                            parens -= 1
-                        expression.append(smt.tokens[token])
+                if Parser.expect(smt.tokens, token, TokenType.FROM) or Parser.expect(smt.tokens, token, TokenType.TO):
+                    if Parser.expect(smt.tokens, token, TokenType.FROM):
                         token += 1
-                    if parens != 0:
-                        raise Error.from_token("Unbalanced parentheses in 'from' expression", smt[-1])
-                    from_value = Parser.parse_expression(expression)
-                if not Parser.expect(smt.tokens, token, TokenType.TO, enforce=True):
-                    raise Error.from_token("Expected 'to' in for loop", smt[token])
-                token += 1
-                expression = smt.tokens[token:-1]
-                to_value = Parser.parse_expression(expression)
-                body = []
-                indent = smt.indent + 1
-                while statements and (not statements[0] or statements[0].indent >= indent):
-                    body.append(statements.pop(0))
-                inner_nodes = Parser.parse(body, save=save)
-                nodes.append(ForLoop(variable=var_name, start=from_value, end=to_value, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                        expression = []
+                        parens = 0
+                        while token < len(smt.tokens) and (parens > 0 or smt.tokens[token].type != TokenType.TO):
+                            if smt.tokens[token].type == TokenType.LPAREN:
+                                parens += 1
+                            elif smt.tokens[token].type == TokenType.RPAREN:
+                                parens -= 1
+                            expression.append(smt.tokens[token])
+                            token += 1
+                        if parens != 0:
+                            raise Error.from_token("Unbalanced parentheses in 'from' expression", smt[-1])
+                        from_value = Parser.parse_expression(expression)
+                    if not Parser.expect(smt.tokens, token, TokenType.TO, enforce=True):
+                        raise Error.from_token("Expected 'to' in for loop", smt[token])
+                    token += 1
+                    expression = smt.tokens[token:-1]
+                    to_value = Parser.parse_expression(expression)
+                    body = []
+                    indent = smt.indent + 1
+                    while statements and (not statements[0] or statements[0].indent >= indent):
+                        body.append(statements.pop(0))
+                    inner_nodes = Parser.parse(body, save=save)
+                    nodes.append(ForLoop(variable=var_name, start=from_value, end=to_value, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                elif Parser.expect(smt.tokens, token, TokenType.WHILE):
+                    token += 1
+                    expression = smt.tokens[token:-1]
+                    condition = Parser.parse_expression(expression)
+                    body = []
+                    indent = smt.indent + 1
+                    while statements and (not statements[0] or statements[0].indent >= indent):
+                        body.append(statements.pop(0))
+                    inner_nodes = Parser.parse(body, save=save)
+                    nodes.append(WhileLoop(variable=var_name, condition=condition, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                else:
+                    raise Error.from_token("Expected 'from' or 'while' in for loop", smt[token])
 
             elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
                 token += 1

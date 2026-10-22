@@ -91,6 +91,12 @@ class ForLoop(SyntaxTreeNode):
     body: list[SyntaxTreeNode]
 
 @dataclass
+class WhileLoop(SyntaxTreeNode):
+    variable: str
+    condition: SyntaxTreeNode
+    body: list[SyntaxTreeNode]
+
+@dataclass
 class StringLiteral(SyntaxTreeNode):
     value: str
 

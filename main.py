@@ -182,10 +182,21 @@ class MainWindow(QtWidgets.QMainWindow):
             if not self._is_number(start, end):
                 raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
             for i in range(start, end):
-                self.variables[node.variable] = i
+                if node.variable != "_": self.variables[node.variable] = i
                 for stmt in node.body:
                     self.eval(stmt)
                 self.variables.pop(node.variable)
+        elif isinstance(node, WhileLoop):
+            condition = self.eval(node.condition)
+            variable = node.variable
+            if variable != "_": self.variables[variable] = condition
+            if not isinstance(condition, bool):
+                raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+            while condition:
+                for stmt in node.body:
+                    self.eval(stmt)
+                condition = self.eval(node.condition)
+            self.variables.pop(variable)
 
     def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:
