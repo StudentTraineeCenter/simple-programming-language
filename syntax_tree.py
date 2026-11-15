@@ -55,8 +55,12 @@ class SyntaxTreeNode:
 class VariableDeclaration(SyntaxTreeNode):
     name: str
     type: str
-    value: SyntaxTreeNode
+    value: SyntaxTreeNode | None
 
+@dataclass
+class VariableAssignment(SyntaxTreeNode):
+    name: str
+    value: SyntaxTreeNode
 
 @dataclass
 class Integer(SyntaxTreeNode):
@@ -99,6 +103,14 @@ class WhileLoop(SyntaxTreeNode):
 @dataclass
 class StringLiteral(SyntaxTreeNode):
     value: str
+
+@dataclass
+class Boolean(SyntaxTreeNode):
+    value: bool
+
+@dataclass
+class Null(SyntaxTreeNode):
+    pass
 
 @dataclass
 class FunctionDefinition(SyntaxTreeNode):

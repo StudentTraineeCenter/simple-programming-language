@@ -108,6 +108,11 @@ class Parser:
                     # Function call
                     params = Parser.parse_function_call(smt.tokens[token+1:], smt)
                     nodes.append(FunctionCall(name=smt[0].value, params=params, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                elif Parser.expect(smt.tokens, token, TokenType.ASSIGN):
+                    # Variable assignment
+                    expression = smt.tokens[token+1:]
+                    value = Parser.parse_expression(expression)
+                    nodes.append(VariableAssignment(name=smt[0].value, value=value, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
                     if token < len(smt.tokens):
                         raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
@@ -120,6 +125,21 @@ class Parser:
                 if len(smt.tokens) != 1:
                     raise Error.from_token("Unexpected tokens after break", smt[1])
                 nodes.append(Break(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
+            elif Parser.expect(smt.tokens, token, TokenType.TYPE):
+                if not Parser.expect(smt.tokens, token+1, TokenType.IDENTIFIER, enforce=True):
+                    raise Error.from_token(f"Expected variable name after '{smt[token].value}'", smt[token+1])
+                var_type = smt[token].value
+                var_name = smt[token+1].value
+                token += 1
+                if len(smt.tokens) == 2:
+                    nodes.append(VariableDeclaration(name=var_name, value=None, type=var_type, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                else:
+                    if not Parser.expect(smt.tokens, token+1, TokenType.ASSIGN, enforce=True):
+                        raise Error.from_token(f"Expected '=' after variable name", smt[token+1])
+                    token += 1
+                    expression = smt.tokens[token+1:]
+                    value = Parser.parse_expression(expression)
+                    nodes.append(VariableDeclaration(name=var_name, value=value, type=var_type, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
             else:
                 raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
 
@@ -168,6 +188,9 @@ class Parser:
 
     @staticmethod
     def parse_expression(tokens: list[Token]) -> SyntaxTreeNode:
+        if len(tokens) == 0:
+            raise ValueError("Cannot parse empty expression")
+        
         if len(tokens) == 1:
             token = tokens[0]
             if token.type == TokenType.INTEGER:
@@ -175,6 +198,12 @@ class Parser:
             elif token.type == TokenType.STRING:
                 return StringLiteral(value=token.value, line_n=token.ln, column=token.cn, length=token.len)
             elif token.type == TokenType.IDENTIFIER:
+                if token.value == "true":
+                    return Boolean(value=True, line_n=token.ln, column=token.cn, length=token.len)
+                elif token.value == "false":
+                    return Boolean(value=False, line_n=token.ln, column=token.cn, length=token.len)
+                elif token.value == "null":
+                    return Null(line_n=token.ln, column=token.cn, length=token.len)
                 return VariableReference(name=token.value, line_n=token.ln, column=token.cn, length=token.len)
             else:
                 raise Error.from_token(f"Unexpected token: {token.type.name}", token)

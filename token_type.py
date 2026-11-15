@@ -27,6 +27,7 @@ class TokenType(Enum):
     GREATEREQUAL= auto()
     LESSEQUAL   = auto()
     EQUAL       = auto()
+    NOT_EQUAL   = auto()
 
     INTEGER     = auto()
     STRING      = auto()
@@ -42,8 +43,9 @@ class TokenType(Enum):
     def __str__(self) -> str:
         return self.name
 
-OPERATORS = ["=", "+", "-", "*", "/", "%", "//", ">", "<", ">=", "<=", "=="]
-SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":"]
+OPERATORS = ["=", "+", "-", "*", "/", "%", "//", ">", "<", ">=", "<=", "==", "!=", "&&", "||"]
+SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":", "&", "|", "!"]
+DATA_TYPES = ["int", "str", "bool"]
 KEYWORDS = {
     "if": TokenType.IF,
     "else": TokenType.ELSE,
@@ -70,4 +72,5 @@ OPERATOR_PRIORITY = {
     TokenType.GREATEREQUAL: 3,
     TokenType.LESSEQUAL:    3,
     TokenType.EQUAL:        3,
+    TokenType.NOT_EQUAL:    3,
 }

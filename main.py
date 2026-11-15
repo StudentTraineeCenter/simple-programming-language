@@ -1,7 +1,9 @@
 
+from enum import Enum, member
 from math import ceil
 import traceback
 from collections.abc import Iterator
+from typing import Callable
 
 from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
@@ -12,6 +14,74 @@ from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
 
 # .\.venv\Scripts\pyside6-uic.exe .\ui\window.ui -o .\ui\ui.py
+
+
+class Type(Enum):
+    int = "int"
+    str = "str"
+    bool = "bool"
+    null = "null"
+
+    @member
+    class fn(Enum):
+        null = "f_null"
+        int = "f_int"
+        str = "f_str"
+        bool = "f_bool"
+
+
+class Variable:
+    def __init__(self, name: str, value: Any | None = None, type: Type | None = None, const: bool = False):
+        self._name = name
+        self._value = value
+        self.const = const
+        if type is not None:
+            self.type = type
+        else:
+            self.type = self._get_type(value)
+        
+    @staticmethod
+    def _get_type(value: Any) -> Type:
+        if isinstance(value, bool):
+            return Type.bool
+        elif isinstance(value, str):
+            return Type.str
+        elif isinstance(value, int):
+            return Type.int
+        else:
+            raise ValueError(f"Invalid data type: {value.__class__.__name__}")
+
+    @staticmethod
+    def _default_value(type: Type) -> Any:
+        match type:
+            case Type.int:
+                return 0
+            case Type.str:
+                return ""
+            case Type.bool:
+                return False
+            case _:
+                raise ValueError(f"Invalid data type: {type.name}")
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def value(self) -> Any | None:
+        return self._value
+
+    @value.setter
+    def value(self, new_value: Any | None) -> None:
+        if self.const:
+            raise ValueError("Cannot modify a constant variable")
+        new_type = self._get_type(new_value)
+        if new_type != self.type:
+            raise ValueError(f"Cannot assign {new_value.__class__.__name__} to {self.type.name}")
+        self._value = new_value
+        self.type = new_type
+
+
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
@@ -35,8 +105,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.nodes = []
         self.execution: Iterator[SyntaxTreeNode] | None = None
 
-        self.variables: dict[str, Any] = {}
-        self.functions: dict[str, FunctionDefinition] = {}
+        self.variables: dict[str, Variable] = {}
         self.execution_period = 1000
 
         self.r_width = 16
@@ -118,7 +187,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
                 for i in range(start, end):
                     if node.variable != "_":
-                        self.variables[node.variable] = i
+                        self.variables[node.variable] = Variable(node.variable, i, Type.int)
                     try:
                         yield from self._execute_nodes(node.body)
                     except BreakError:
@@ -131,7 +200,7 @@ class MainWindow(QtWidgets.QMainWindow):
             elif isinstance(node, WhileLoop):
                 variable = node.variable
                 if variable != "_":
-                    self.variables[variable] = 0
+                    self.variables[variable] = Variable(variable, 0, Type.int, True)
                 try:
                     condition = self.eval(node.condition)
                     if not isinstance(condition, bool):
@@ -144,7 +213,9 @@ class MainWindow(QtWidgets.QMainWindow):
                         except ContinueError:
                             pass
                         if variable != "_":
-                            self.variables[variable] += 1
+                            var = self.variables[variable]
+                            assert isinstance(var._value, int)
+                            var._value += 1
                         condition = self.eval(node.condition)
                         if not isinstance(condition, bool):
                             raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
@@ -163,6 +234,10 @@ class MainWindow(QtWidgets.QMainWindow):
             return node.value
         elif isinstance(node, Integer):
             return node.value
+        elif isinstance(node, Boolean):
+            return node.value
+        elif isinstance(node, Null):
+            return None
         elif isinstance(node, VariableReference):
             if node.name == "true":
                 return True
@@ -171,36 +246,24 @@ class MainWindow(QtWidgets.QMainWindow):
             elif node.name == "null":
                 return None
             elif node.name in self.variables:
-                return self.variables[node.name]
+                return self.variables[node.name].value
             raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, FunctionCall):
-            if node.name == "print":
-                self.print(*(self.eval(param) for param in node.params))
-            elif node.name == "forward":
-                if not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy):
-                    self.print("Cannot move forward, wall in the way!", color="orange")
-                    return
-                self.robot_x += self.dx
-                self.robot_y += self.dy
-                self.draw()
-            elif node.name == "turn":
-                self.dx, self.dy = -self.dy, self.dx
-            elif node.name == "place":
-                if self.grid[self.robot_x][self.robot_y] == 2:
-                    self.print("A rock is already placed here!", color="orange")
-                self.grid[self.robot_x][self.robot_y] = 2
-                self.draw()
-            elif node.name == "pickup":
-                if self.grid[self.robot_x][self.robot_y] != 2:
-                    self.print("No rock to pick up here!", color="orange")
-                self.grid[self.robot_x][self.robot_y] = 0
-                self.draw()
-            elif node.name in self.functions:
-                return self.eval(self.functions[node.name])
+            if not node.name in self.variables:
+                print(self.variables)
+                raise Error(f"Undefined function: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+            function = self.variables[node.name].value
+            print(function)
+            if isinstance(function, FunctionDefinition):
+                for stmt in function.body:
+                    self.eval(stmt)
+            elif isinstance(function, Callable):
+                return function(*(self.eval(param) for param in node.params))
+            else:
+                raise Error(f"{node.name} is not a function", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, Operation):
             left = self.eval(node.left)
             right = self.eval(node.right)
-            print(f"Evaluating operation: {left} ({type(left).__name__}) {node.operator.name} {right} ({type(right).__name__})")
             
             match node.operator:
                 case TokenType.PLUS:
@@ -210,8 +273,6 @@ class MainWindow(QtWidgets.QMainWindow):
                     if self._is_number(left, right): return left - right
                 case TokenType.STAR:
                     if self._is_number(left, right): return left * right
-                # case TokenType.SLASH:
-                    # if self._is_number(left, right): return left / right
                 case TokenType.DOUBLESLASH:
                     if self._is_number(left, right): return left // right
                 case TokenType.PERCENT:
@@ -245,14 +306,14 @@ class MainWindow(QtWidgets.QMainWindow):
             if not self._is_number(start, end):
                 raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
             for i in range(start, end):
-                if node.variable != "_": self.variables[node.variable] = i
+                if node.variable != "_": self.variables[node.variable] = Variable(node.variable, i, Type.int)
                 for stmt in node.body:
                     self.eval(stmt)
                 self.variables.pop(node.variable)
         elif isinstance(node, WhileLoop):
             condition = self.eval(node.condition)
             variable = node.variable
-            if variable != "_": self.variables[variable] = condition
+            if variable != "_": self.variables[variable] = Variable(variable, condition, Type.bool)
             if not isinstance(condition, bool):
                 raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
             while condition:
@@ -264,13 +325,63 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         elif isinstance(node, Break):
             return
+        elif isinstance(node, VariableDeclaration):
+            if node.name in self.variables:
+                raise Error(f"Variable already defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+            if node.value is not None:
+                value = self.eval(node.value)
+                if Type(node.type) != Variable._get_type(value):
+                    raise Error(f"Invalid variable type: {Variable._get_type(value).name} - expected {node.type}", node.line_n, self._line(node.line_n), node.column, node.length)
+            else:
+                value = Variable._default_value(Type(node.type))
+            self.variables[node.name] = Variable(node.name, value, Type(node.type) or Variable._get_type(value), False)
+        elif isinstance(node, VariableAssignment):
+            if node.name not in self.variables:
+                raise Error(f"Variable not defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+            value = self.eval(node.value)
+            if self.variables[node.name].type != Variable._get_type(value):
+                raise Error(f"Invalid variable type: {Variable._get_type(value).name} - expected {self.variables[node.name].type}", node.line_n, self._line(node.line_n), node.column, node.length)
+            self.variables[node.name].value = value
 
     def try_eval(self, node: SyntaxTreeNode) -> Any:
         try:
             return self.eval(node)
-        except Exception as e:
+        except Error as e:
             self.print("Error:", e, color="red")
             self.stop()
+        except Exception as e:
+            self.print("Error:", e, color="red")
+            self.print("At line:", node.line_n, color="red")
+            self.stop()
+
+    def builtin_print(self, *args) -> None:
+        self.print(*args)
+
+    def builtin_forward(self) -> None:
+        if not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy):
+            self.print("Cannot move forward, wall in the way!", color="orange")
+            return
+        self.robot_x += self.dx
+        self.robot_y += self.dy
+        self.draw()
+
+    def builtin_turn(self) -> None:
+        self.dx, self.dy = -self.dy, self.dx
+        self.draw()
+
+    def builtin_place(self) -> None:
+        if self.grid[self.robot_x][self.robot_y] == 2:
+            self.print("A rock is already placed here!", color="orange")
+            return
+        self.grid[self.robot_x][self.robot_y] = 2
+        self.draw()
+
+    def builtin_pickup(self) -> None:
+        if self.grid[self.robot_x][self.robot_y] != 2:
+            self.print("No rock to pick up here!", color="orange")
+            return
+        self.grid[self.robot_x][self.robot_y] = 0
+        self.draw()
         
     def stop(self, restart: bool = True) -> None:
         self.ui.btn_play.setDisabled(False)
@@ -279,6 +390,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if restart: self.restart()
         self.execution = None
         self.variables = {}
+        self.variables["print"]   = Variable("print",   self.builtin_print,   Type.fn.null, True)
+        self.variables["forward"] = Variable("forward", self.builtin_forward, Type.fn.null, True)
+        self.variables["turn"]    = Variable("turn",    self.builtin_turn,    Type.fn.null, True)
+        self.variables["place"]   = Variable("place",   self.builtin_place,   Type.fn.null, True)
+        self.variables["pickup"]  = Variable("pickup",  self.builtin_pickup,  Type.fn.null, True)
 
     def restart(self) -> None:
         self._setup_grid()

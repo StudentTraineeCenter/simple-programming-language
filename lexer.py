@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass, field
 from error import Error
-from token_type import KEYWORDS, OPERATORS, SPECIAL_CHARS, TokenType
+from token_type import DATA_TYPES, KEYWORDS, OPERATORS, SPECIAL_CHARS, TokenType
 
 
 @dataclass
@@ -204,7 +204,15 @@ class Lexer:
             word += self.char()
             self.advance()
 
-        type, value = (TokenType.IDENTIFIER, word) if word not in KEYWORDS else (KEYWORDS[word], "")
+        if word in KEYWORDS:
+            type = KEYWORDS[word]
+            value = ""
+        elif word in DATA_TYPES:
+            type = TokenType.TYPE
+            value = word
+        else:
+            type = TokenType.IDENTIFIER
+            value = word
         
         return Token(type=type, value=value, ln=ln, cn=cn, pos=pos, len=len(word), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
 
