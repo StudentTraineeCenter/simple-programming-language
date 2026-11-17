@@ -21,14 +21,41 @@ class Parser:
         return True
 
     @staticmethod
+    def parse_block(statements: list[Statement], parent_indent: int, header: Statement) -> list[Statement]:
+        body = []
+        expected_indent = parent_indent + 1
+
+        if statements and statements[0].indent > parent_indent:
+            if statements[0].indent != expected_indent:
+                raise Error.from_token(
+                    f"Invalid indentation at line {statements[0].ln}",
+                    statements[0].tokens[0],
+                )
+            while statements and statements[0].indent > parent_indent:
+                body.append(statements.pop(0))
+
+        if not body:
+            raise Error.from_token("Expected indented block after statement", header[-1])
+
+        return body
+
+    @staticmethod
     def parse(statements: list[Statement], save: bool = False) -> list[SyntaxTreeNode]:
         nodes: list[SyntaxTreeNode] = []
+        if not statements:
+            return nodes
+        base_indent = statements[0].indent
 
         while statements:
             if not statements: break
             smt = statements.pop(0)
 
             if not smt: continue
+            if smt.indent != base_indent:
+                raise Error.from_token(
+                    f"Invalid indentation at line {smt.ln}",
+                    smt.tokens[0],
+                )
 
             token = 0
 
@@ -38,17 +65,12 @@ class Parser:
                 condition = Parser.parse_expression(smt.tokens[token:-1])
                 then_branch = []
                 else_branch = []
-                indent = smt.indent + 1
-                while statements and (not statements[0] or statements[0].indent >= indent):
-                    then_branch.append(statements.pop(0))
-                if not then_branch:
-                    raise Error.from_token("Expected indented block after if statement", smt[-1])
+                then_branch = Parser.parse_block(statements, smt.indent, smt)
                 if statements and Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
                     smt = statements.pop(0)
                     if len(smt.tokens) != 2 or smt.tokens[1].type != TokenType.COLON:
                         raise Error.from_token("Expected ':' after else", smt[-1])
-                    while statements and (not statements[0] or statements[0].indent >= indent):
-                        else_branch.append(statements.pop(0))
+                    else_branch = Parser.parse_block(statements, smt.indent, smt)
 
                 inner_nodes = Parser.parse(then_branch, save=save)
                 else_nodes = Parser.parse(else_branch, save=save)
@@ -83,20 +105,14 @@ class Parser:
                     token += 1
                     expression = smt.tokens[token:-1]
                     to_value = Parser.parse_expression(expression)
-                    body = []
-                    indent = smt.indent + 1
-                    while statements and (not statements[0] or statements[0].indent >= indent):
-                        body.append(statements.pop(0))
+                    body = Parser.parse_block(statements, smt.indent, smt)
                     inner_nodes = Parser.parse(body, save=save)
                     nodes.append(ForLoop(variable=var_name, start=from_value, end=to_value, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 elif Parser.expect(smt.tokens, token, TokenType.WHILE):
                     token += 1
                     expression = smt.tokens[token:-1]
                     condition = Parser.parse_expression(expression)
-                    body = []
-                    indent = smt.indent + 1
-                    while statements and (not statements[0] or statements[0].indent >= indent):
-                        body.append(statements.pop(0))
+                    body = Parser.parse_block(statements, smt.indent, smt)
                     inner_nodes = Parser.parse(body, save=save)
                     nodes.append(WhileLoop(variable=var_name, condition=condition, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
@@ -208,8 +224,17 @@ class Parser:
             else:
                 raise Error.from_token(f"Unexpected token: {token.type.name}", token)
         
-        elif tokens[0].type == TokenType.LPAREN and tokens[-1].type == TokenType.RPAREN:
-            return Parser.parse_expression(tokens[1:-1])
+        elif tokens[0].type == TokenType.LPAREN:
+            depth = 0
+            for i, token in enumerate(tokens):
+                if token.type == TokenType.LPAREN:
+                    depth += 1
+                elif token.type == TokenType.RPAREN:
+                    depth -= 1
+                    if depth == 0:
+                        if i == len(tokens) - 1:
+                            return Parser.parse_expression(tokens[1:-1])
+                        break
 
         depth = 0
         op_priority = -1

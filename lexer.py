@@ -111,7 +111,7 @@ class Lexer:
             elif self.is_letter(char):
                 # Read a word
                 self.is_start = False
-                statement.tokens.append(self.read_word())
+                statement.tokens.append(self.read_word(True))
 
             elif self.is_special_char(char):
                 # Read operator
@@ -196,11 +196,11 @@ class Lexer:
         self.advance()
         return Token(type=TokenType.STRING, value=string, ln=ln, cn=cn, pos=pos, len=len(string), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
 
-    def read_word(self) -> Token:
+    def read_word(self, allow_numbers: bool = False) -> Token:
         word = ""
         ln, cn, pos = self.ln, self.cn, self.pos
 
-        while self.is_letter(self.char()):
+        while self.is_letter(self.char()) or (allow_numbers and self.is_digit(self.char())):
             word += self.char()
             self.advance()
 
