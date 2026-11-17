@@ -73,6 +73,11 @@ class Operation(SyntaxTreeNode):
     right: SyntaxTreeNode
 
 @dataclass
+class UnaryOperation(SyntaxTreeNode):
+    operator: TokenType
+    operand: SyntaxTreeNode
+
+@dataclass
 class VariableReference(SyntaxTreeNode):
     name: str
 

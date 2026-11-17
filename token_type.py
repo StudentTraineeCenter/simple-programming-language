@@ -28,6 +28,9 @@ class TokenType(Enum):
     LESSEQUAL   = auto()
     EQUAL       = auto()
     NOT_EQUAL   = auto()
+    NOT         = auto()
+    AND         = auto()
+    OR          = auto()
 
     INTEGER     = auto()
     STRING      = auto()
@@ -59,6 +62,8 @@ KEYWORDS = {
 
 # Highest priority operators split first
 OPERATOR_PRIORITY = {
+    TokenType.NOT:          0,
+
     TokenType.STAR:         1,
     TokenType.SLASH:        1,
     TokenType.PERCENT:      1,
@@ -73,4 +78,7 @@ OPERATOR_PRIORITY = {
     TokenType.LESSEQUAL:    3,
     TokenType.EQUAL:        3,
     TokenType.NOT_EQUAL:    3,
+
+    TokenType.AND:          4,
+    TokenType.OR:           5,
 }

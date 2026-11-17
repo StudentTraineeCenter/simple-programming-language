@@ -261,6 +261,15 @@ class MainWindow(QtWidgets.QMainWindow):
                 return function(*(self.eval(param) for param in node.params))
             else:
                 raise Error(f"{node.name} is not a function", node.line_n, self._line(node.line_n), node.column, node.length)
+        elif isinstance(node, UnaryOperation):
+            operand = self.eval(node.operand)
+            match node.operator:
+                case TokenType.NOT:
+                    if isinstance(operand, bool):
+                        return not operand
+                    raise Error(f"Invalid operand type for NOT: {type(operand).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                case _:
+                    raise Error(f"Unknown unary operator: {node.operator}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, Operation):
             left = self.eval(node.left)
             right = self.eval(node.right)
@@ -279,6 +288,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     if self._is_number(left, right): return left % right
                 case TokenType.EQUAL:
                     return left == right
+                case TokenType.NOT_EQUAL:
+                    return left != right
+                case TokenType.AND:
+                    if self._is_bool(left, right): return left and right    
+                case TokenType.OR:
+                    if self._is_bool(left, right): return left or right
                 case TokenType.GREATER:
                     if self._is_number(left, right): return left > right
                 case TokenType.LESS:
@@ -383,6 +398,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self.grid[self.robot_x][self.robot_y] = 0
         self.draw()
         
+    def builtin_is_wall(self) -> bool:
+        return not self._can_enter(self.robot_x + self.dx, self.robot_y + self.dy)
+
+    def builtin_is_rock(self) -> bool:
+        return self.grid[self.robot_x][self.robot_y] == 2
+
+    def builtin_is_border(self) -> bool:
+        return not (0 <= self.robot_x + self.dx < self.r_width) or not (0 <= self.robot_y + self.dy < self.r_height)
+    
     def stop(self, restart: bool = True) -> None:
         self.ui.btn_play.setDisabled(False)
         self.ui.btn_stop.setDisabled(True)
@@ -390,11 +414,14 @@ class MainWindow(QtWidgets.QMainWindow):
         if restart: self.restart()
         self.execution = None
         self.variables = {}
-        self.variables["print"]   = Variable("print",   self.builtin_print,   Type.fn.null, True)
-        self.variables["forward"] = Variable("forward", self.builtin_forward, Type.fn.null, True)
-        self.variables["turn"]    = Variable("turn",    self.builtin_turn,    Type.fn.null, True)
-        self.variables["place"]   = Variable("place",   self.builtin_place,   Type.fn.null, True)
-        self.variables["pickup"]  = Variable("pickup",  self.builtin_pickup,  Type.fn.null, True)
+        self.variables["print"]     = Variable("print",     self.builtin_print,     Type.fn.null, True)
+        self.variables["forward"]   = Variable("forward",   self.builtin_forward,   Type.fn.null, True)
+        self.variables["turn"]      = Variable("turn",      self.builtin_turn,      Type.fn.null, True)
+        self.variables["place"]     = Variable("place",     self.builtin_place,     Type.fn.null, True)
+        self.variables["pickup"]    = Variable("pickup",    self.builtin_pickup,    Type.fn.null, True)
+        self.variables["is_wall"]   = Variable("is_wall",   self.builtin_is_wall,   Type.fn.bool, True)
+        self.variables["is_rock"]   = Variable("is_rock",   self.builtin_is_rock,   Type.fn.bool, True)
+        self.variables["is_border"] = Variable("is_border", self.builtin_is_border, Type.fn.bool, True)
 
     def restart(self) -> None:
         self._setup_grid()
@@ -414,6 +441,12 @@ class MainWindow(QtWidgets.QMainWindow):
     def _is_number(self, *args) -> bool:
         for arg in args:
             if not isinstance(arg, int):
+                return False
+        return True
+
+    def _is_bool(self, *args) -> bool:
+        for arg in args:
+            if not isinstance(arg, bool):
                 return False
         return True
 

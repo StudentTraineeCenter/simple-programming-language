@@ -224,6 +224,7 @@ class Parser:
             else:
                 raise Error.from_token(f"Unexpected token: {token.type.name}", token)
         
+        # Eliminate enclosing parentheses if they wrap the entire expression
         elif tokens[0].type == TokenType.LPAREN:
             depth = 0
             for i, token in enumerate(tokens):
@@ -236,6 +237,31 @@ class Parser:
                             return Parser.parse_expression(tokens[1:-1])
                         break
 
+        # Function call
+        if len(tokens) >= 3 and tokens[0].type == TokenType.IDENTIFIER and tokens[1].type == TokenType.LPAREN:
+            depth = 0
+            for i in range(1, len(tokens)):
+                if tokens[i].type == TokenType.LPAREN:
+                    depth += 1
+                elif tokens[i].type == TokenType.RPAREN:
+                    depth -= 1
+                    if depth == 0:
+                        if i != len(tokens) - 1:
+                            break
+                        statement = Statement(
+                            line=tokens[0].line,
+                            tokens=tokens,
+                            ln=tokens[0].ln,
+                        )
+                        return FunctionCall(
+                            name=tokens[0].value,
+                            params=Parser.parse_function_call(tokens[2:], statement),
+                            line_n=tokens[0].ln,
+                            column=tokens[0].cn,
+                            length=tokens[-1].cn + tokens[-1].len - tokens[0].cn,
+                        )
+
+        # Operator precedence parsing
         depth = 0
         op_priority = -1
         op_index = -1
@@ -261,6 +287,13 @@ class Parser:
         right_tokens = tokens[op_index+1:]
         op_token = tokens[op_index]
 
+        if op_token.type in [TokenType.NOT]:
+            if left_tokens:
+                raise Error.from_token(f"Unexpected token before unary operator '{op_token.value}'", left_tokens[-1])
+            if not right_tokens:
+                raise Error.from_token(f"Expected expression after unary operator '{op_token.value}'", op_token)
+            operand_node = Parser.parse_expression(right_tokens)
+            return UnaryOperation(operator=op_token.type, operand=operand_node, line_n=op_token.ln, column=op_token.cn, length=op_token.len)
         left_node = Parser.parse_expression(left_tokens)
         right_node = Parser.parse_expression(right_tokens)
 

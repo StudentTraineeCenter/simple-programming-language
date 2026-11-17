@@ -228,6 +228,24 @@ class Lexer:
                 self.advance()
             else:
                 type = TokenType.ASSIGN
+        elif op == "!":
+            if self.char() == "=":
+                type = TokenType.NOT_EQUAL
+                self.advance()
+            else:
+                type = TokenType.NOT
+        elif op == "&":
+            if self.char() == "&":
+                type = TokenType.AND
+                self.advance()
+            else:
+                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
+        elif op == "|":
+            if self.char() == "|":
+                type = TokenType.OR
+                self.advance()
+            else:
+                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
         elif op == "+":
             type = TokenType.PLUS
         elif op == "-":
