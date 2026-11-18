@@ -120,8 +120,19 @@ class Null(SyntaxTreeNode):
 @dataclass
 class FunctionDefinition(SyntaxTreeNode):
     name: str
-    params: list[str]
+    return_type: str
+    params: list['Parameter']
     body: list[SyntaxTreeNode]
+
+@dataclass
+class Parameter(SyntaxTreeNode):
+    name: str
+    type: str
+    default_value: SyntaxTreeNode | None = None
+
+@dataclass
+class Return(SyntaxTreeNode):
+    value: SyntaxTreeNode | None = None
 
 @dataclass
 class Continue(SyntaxTreeNode):

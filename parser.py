@@ -77,6 +77,13 @@ class Parser:
                 nodes.append(IfStatement(condition=condition, then_branch=inner_nodes, else_branch=else_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 continue
 
+            elif Parser.expect(smt.tokens, token, TokenType.RETURN):
+                if len(smt.tokens) == 1:
+                    value = None
+                else:
+                    value = Parser.parse_expression(smt.tokens[token+1:])
+                nodes.append(Return(value=value, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+
             elif Parser.expect(smt.tokens, token, TokenType.FOR):
                 Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
                 token += 1
@@ -117,7 +124,55 @@ class Parser:
                     nodes.append(WhileLoop(variable=var_name, condition=condition, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
                     raise Error.from_token("Expected 'from' or 'while' in for loop", smt[token])
-
+            elif Parser.expect(smt.tokens, token, TokenType.DEF):
+                Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
+                token += 1
+                if Parser.expect(smt.tokens, token, TokenType.TYPE):
+                    return_type = smt[token].value
+                elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER) and smt[token].value == "null":
+                    return_type = "null"
+                else:
+                    raise Error.from_token("Expected return type after 'def'", smt[token])
+                token += 1
+                if not Parser.expect(smt.tokens, token, TokenType.IDENTIFIER, enforce=True):
+                    raise Error.from_token("Expected function name after 'def'", smt[token])
+                function_name = smt[token].value
+                token += 1
+                if not Parser.expect(smt.tokens, token, TokenType.LPAREN, enforce=True):
+                    raise Error.from_token("Expected '(' after function name", smt[token])
+                token += 1
+                params = []
+                while not Parser.expect(smt.tokens, token, TokenType.RPAREN):
+                    param = Parameter("", "", None, line_n=smt[token].ln, column=smt[token].cn, length=smt[token].len)
+                    if not Parser.expect(smt.tokens, token, TokenType.TYPE, enforce=True):
+                        raise Error.from_token("Expected parameter type", smt[token])
+                    param.type = smt[token].value
+                    token += 1
+                    if not Parser.expect(smt.tokens, token, TokenType.IDENTIFIER, enforce=True):
+                        raise Error.from_token("Expected parameter name", smt[token])
+                    param.name = smt[token].value
+                    token += 1
+                    if Parser.expect(smt.tokens, token, TokenType.COMMA):
+                        token += 1
+                    elif Parser.expect(smt.tokens, token, TokenType.EQUAL):
+                        token += 1
+                        level = 0
+                        start_token = token
+                        while token < len(smt.tokens) and (level > 0 or smt.tokens[token].type != TokenType.COMMA):
+                            if smt.tokens[token].type == TokenType.LPAREN:
+                                level += 1
+                            elif smt.tokens[token].type == TokenType.RPAREN:
+                                level -= 1
+                            token += 1
+                        if level != 0:
+                            raise Error.from_token("Unbalanced parentheses in default parameter value", smt[-1])
+                        param.default_value = Parser.parse_expression(smt.tokens[start_token:token])
+                        if Parser.expect(smt.tokens, token, TokenType.COMMA):
+                            token += 1
+                    params.append(param)
+                token += 1
+                body = Parser.parse(Parser.parse_block(statements, smt.indent, smt))
+                nodes.append(FunctionDefinition(return_type=return_type, name=function_name, params=params, body=body, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
             elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
                 token += 1
                 if Parser.expect(smt.tokens, token, TokenType.LPAREN):

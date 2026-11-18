@@ -9,7 +9,7 @@ from PySide6 import QtGui, QtWidgets, QtCore
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
-from error import BreakError, ContinueError, Error
+from error import BreakError, ContinueError, ReturnError, Error
 from ui.theme import apply_theme
 from ui.ui import Ui_MainWindow
 
@@ -42,6 +42,8 @@ class Variable:
         
     @staticmethod
     def _get_type(value: Any) -> Type:
+        if value is None:
+            return Type.null
         if isinstance(value, bool):
             return Type.bool
         elif isinstance(value, str):
@@ -60,6 +62,8 @@ class Variable:
                 return ""
             case Type.bool:
                 return False
+            case Type.null:
+                return None
             case _:
                 raise ValueError(f"Invalid data type: {type.name}")
 
@@ -250,13 +254,74 @@ class MainWindow(QtWidgets.QMainWindow):
             raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, FunctionCall):
             if not node.name in self.variables:
-                print(self.variables)
                 raise Error(f"Undefined function: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
             function = self.variables[node.name].value
-            print(function)
             if isinstance(function, FunctionDefinition):
-                for stmt in function.body:
-                    self.eval(stmt)
+                if len(node.params) > len(function.params):
+                    raise Error(
+                        f"Too many arguments for {function.name}: expected {len(function.params)}, got {len(node.params)}",
+                        node.line_n,
+                        self._line(node.line_n),
+                        node.column,
+                        node.length,
+                    )
+
+                argument_values = [self.eval(param) for param in node.params]
+                saved_variables: dict[str, Variable | None] = {}
+
+                for index, parameter in enumerate(function.params):
+                    if index < len(argument_values):
+                        value = argument_values[index]
+                    elif parameter.default_value is not None:
+                        value = self.eval(parameter.default_value)
+                    else:
+                        value = None
+
+                    parameter_type = Type(parameter.type)
+                    if value is not None:
+                        actual_type = Variable._get_type(value)
+                        if actual_type != parameter_type:
+                            raise Error(
+                                f"Invalid parameter type: {actual_type.name} - expected {parameter.type}",
+                                parameter.line_n,
+                                self._line(parameter.line_n),
+                                parameter.column,
+                                parameter.length,
+                            )
+
+                    saved_variables[parameter.name] = self.variables.get(parameter.name)
+                    self.variables[parameter.name] = Variable(
+                        parameter.name,
+                        value,
+                        parameter_type,
+                        False,
+                    )
+
+                returned_value = None
+                try:
+                    for stmt in function.body:
+                        self.eval(stmt)
+                except ReturnError as return_error:
+                    returned_value = return_error.value
+                finally:
+                    for name, previous in saved_variables.items():
+                        if previous is None:
+                            self.variables.pop(name, None)
+                        else:
+                            self.variables[name] = previous
+
+                return_type = Type(function.return_type)
+                if returned_value is None:
+                    returned_value = Variable._default_value(return_type)
+                elif Variable._get_type(returned_value) != return_type:
+                    raise Error(
+                        f"Invalid return type: {Variable._get_type(returned_value).name} - expected {function.return_type}",
+                        node.line_n,
+                        self._line(node.line_n),
+                        node.column,
+                        node.length,
+                    )
+                return returned_value
             elif isinstance(function, Callable):
                 return function(*(self.eval(param) for param in node.params))
             else:
@@ -336,6 +401,9 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.eval(stmt)
                 condition = self.eval(node.condition)
             self.variables.pop(variable)
+        elif isinstance(node, Return):
+            value = None if node.value is None else self.eval(node.value)
+            raise ReturnError(value)
         elif isinstance(node, Continue):
             return
         elif isinstance(node, Break):
@@ -352,6 +420,10 @@ class MainWindow(QtWidgets.QMainWindow):
             else:
                 value = Variable._default_value(Type(node.type))
             self.variables[node.name] = Variable(node.name, value, Type(node.type) or Variable._get_type(value), False)
+        elif isinstance(node, FunctionDefinition):
+            if node.name in self.variables:
+                raise Error(f"{node.name} is already defined", node.line_n, self._line(node.line_n), node.column, node.length)
+            self.variables[node.name] = Variable(node.name, node, Type.fn, True)
         elif isinstance(node, VariableAssignment):
             if node.name not in self.variables:
                 raise Error(f"Variable not defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)

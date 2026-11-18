@@ -14,6 +14,8 @@ class TokenType(Enum):
     WHILE       = auto()
     CONTINUE    = auto()
     BREAK       = auto()
+    DEF         = auto()
+    RETURN      = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -58,6 +60,8 @@ KEYWORDS = {
     "while": TokenType.WHILE,
     "continue": TokenType.CONTINUE,
     "break": TokenType.BREAK,
+    "def": TokenType.DEF,
+    "return": TokenType.RETURN,
 }
 
 # Highest priority operators split first
