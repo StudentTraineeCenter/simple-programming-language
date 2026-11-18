@@ -341,6 +341,8 @@ class MainWindow(QtWidgets.QMainWindow):
         elif isinstance(node, Break):
             return
         elif isinstance(node, VariableDeclaration):
+            if node.name == "_":
+                return
             if node.name in self.variables:
                 raise Error(f"Variable already defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
             if node.value is not None:

@@ -19,7 +19,7 @@ class TokenType(Enum):
     PLUS        = auto()
     MINUS       = auto()
     STAR        = auto()
-    SLASH       = auto()
+    # SLASH       = auto()
     PERCENT     = auto()
     DOUBLESLASH = auto()
     GREATER     = auto()
@@ -65,7 +65,7 @@ OPERATOR_PRIORITY = {
     TokenType.NOT:          0,
 
     TokenType.STAR:         1,
-    TokenType.SLASH:        1,
+    # TokenType.SLASH:        1,
     TokenType.PERCENT:      1,
     TokenType.DOUBLESLASH:  1,
 

@@ -257,7 +257,8 @@ class Lexer:
                 type = TokenType.DOUBLESLASH
                 self.advance()
             else:
-                type = TokenType.SLASH
+                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
+                # type = TokenType.SLASH
         elif op == "%":
             type = TokenType.PERCENT
         elif op == ">":
