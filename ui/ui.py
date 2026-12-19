@@ -115,8 +115,8 @@ class Ui_MainWindow(object):
         self.slider_speed.setObjectName(u"slider_speed")
         self.slider_speed.setMaximumSize(QSize(100, 16777215))
         self.slider_speed.setMinimum(1)
-        self.slider_speed.setMaximum(20)
-        self.slider_speed.setValue(3)
+        self.slider_speed.setMaximum(60)
+        self.slider_speed.setValue(10)
         self.slider_speed.setOrientation(Qt.Horizontal)
 
         self.horizontalLayout_4.addWidget(self.slider_speed)

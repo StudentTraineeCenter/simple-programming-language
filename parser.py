@@ -40,7 +40,55 @@ class Parser:
         return body
 
     @staticmethod
-    def parse(statements: list[Statement], save: bool = False) -> list[SyntaxTreeNode]:
+    def parse_if(
+        header: Statement,
+        statements: list[Statement],
+        save: bool = False,
+        loop_depth: int = 0,
+        inside_function: bool = False,
+    ) -> IfStatement:
+        if not Parser.expect(header.tokens, -1, TokenType.COLON, enforce=True):
+            raise Error.from_token("Expected ':' after condition", header[-1])
+
+        condition = Parser.parse_expression(header.tokens[1:-1])
+        then_branch = Parser.parse(
+            Parser.parse_block(statements, header.indent, header),
+            save=save,
+            loop_depth=loop_depth,
+            inside_function=inside_function,
+        )
+        else_branch: list[SyntaxTreeNode] = []
+
+        if statements and Parser.expect(statements[0].tokens, 0, TokenType.ELIF):
+            next_header = statements.pop(0)
+            else_branch = [Parser.parse_if(next_header, statements, save, loop_depth, inside_function)]
+        elif statements and Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
+            else_header = statements.pop(0)
+            if len(else_header.tokens) != 2 or else_header.tokens[1].type != TokenType.COLON:
+                raise Error.from_token("Expected ':' after else", else_header[-1])
+            else_branch = Parser.parse(
+                Parser.parse_block(statements, else_header.indent, else_header),
+                save=save,
+                loop_depth=loop_depth,
+                inside_function=inside_function,
+            )
+
+        return IfStatement(
+            condition=condition,
+            then_branch=then_branch,
+            else_branch=else_branch,
+            line_n=header[0].ln,
+            column=header[0].cn,
+            length=header[-1].cn + header[-1].len - header[0].cn,
+        )
+
+    @staticmethod
+    def parse(
+        statements: list[Statement],
+        save: bool = False,
+        loop_depth: int = 0,
+        inside_function: bool = False,
+    ) -> list[SyntaxTreeNode]:
         nodes: list[SyntaxTreeNode] = []
         if not statements:
             return nodes
@@ -60,24 +108,12 @@ class Parser:
             token = 0
 
             if Parser.expect(smt.tokens, token, TokenType.IF):
-                Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
-                token += 1
-                condition = Parser.parse_expression(smt.tokens[token:-1])
-                then_branch = []
-                else_branch = []
-                then_branch = Parser.parse_block(statements, smt.indent, smt)
-                if statements and Parser.expect(statements[0].tokens, 0, TokenType.ELSE):
-                    smt = statements.pop(0)
-                    if len(smt.tokens) != 2 or smt.tokens[1].type != TokenType.COLON:
-                        raise Error.from_token("Expected ':' after else", smt[-1])
-                    else_branch = Parser.parse_block(statements, smt.indent, smt)
-
-                inner_nodes = Parser.parse(then_branch, save=save)
-                else_nodes = Parser.parse(else_branch, save=save)
-                nodes.append(IfStatement(condition=condition, then_branch=inner_nodes, else_branch=else_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
+                nodes.append(Parser.parse_if(smt, statements, save, loop_depth, inside_function))
                 continue
 
             elif Parser.expect(smt.tokens, token, TokenType.RETURN):
+                if not inside_function:
+                    raise Error.from_token("'return' is only allowed inside a function", smt[0])
                 if len(smt.tokens) == 1:
                     value = None
                 else:
@@ -113,23 +149,25 @@ class Parser:
                     expression = smt.tokens[token:-1]
                     to_value = Parser.parse_expression(expression)
                     body = Parser.parse_block(statements, smt.indent, smt)
-                    inner_nodes = Parser.parse(body, save=save)
+                    inner_nodes = Parser.parse(body, save=save, loop_depth=loop_depth + 1, inside_function=inside_function)
                     nodes.append(ForLoop(variable=var_name, start=from_value, end=to_value, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 elif Parser.expect(smt.tokens, token, TokenType.WHILE):
                     token += 1
                     expression = smt.tokens[token:-1]
                     condition = Parser.parse_expression(expression)
                     body = Parser.parse_block(statements, smt.indent, smt)
-                    inner_nodes = Parser.parse(body, save=save)
+                    inner_nodes = Parser.parse(body, save=save, loop_depth=loop_depth + 1, inside_function=inside_function)
                     nodes.append(WhileLoop(variable=var_name, condition=condition, body=inner_nodes, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
                     raise Error.from_token("Expected 'from' or 'while' in for loop", smt[token])
             elif Parser.expect(smt.tokens, token, TokenType.DEF):
+                if inside_function:
+                    raise Error.from_token("Functions cannot be defined inside other functions", smt[0])
                 Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
                 token += 1
                 if Parser.expect(smt.tokens, token, TokenType.TYPE):
                     return_type = smt[token].value
-                elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER) and smt[token].value == "null":
+                elif Parser.expect(smt.tokens, token, TokenType.NULL):
                     return_type = "null"
                 else:
                     raise Error.from_token("Expected return type after 'def'", smt[token])
@@ -171,7 +209,11 @@ class Parser:
                             token += 1
                     params.append(param)
                 token += 1
-                body = Parser.parse(Parser.parse_block(statements, smt.indent, smt))
+                body = Parser.parse(
+                    Parser.parse_block(statements, smt.indent, smt),
+                    loop_depth=0,
+                    inside_function=True,
+                )
                 nodes.append(FunctionDefinition(return_type=return_type, name=function_name, params=params, body=body, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
             elif Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
                 token += 1
@@ -189,10 +231,14 @@ class Parser:
                         raise Error.from_token(f"Unexpected {smt[token].value}", smt[token])
                     raise Error.from_token(f"Unexpected end of statement", smt[token-1])
             elif Parser.expect(smt.tokens, token, TokenType.CONTINUE):
+                if loop_depth == 0:
+                    raise Error.from_token("'continue' is only allowed inside a loop", smt[0])
                 if len(smt.tokens) != 1:
                     raise Error.from_token("Unexpected tokens after continue", smt[1])
                 nodes.append(Continue(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
             elif Parser.expect(smt.tokens, token, TokenType.BREAK):
+                if loop_depth == 0:
+                    raise Error.from_token("'break' is only allowed inside a loop", smt[0])
                 if len(smt.tokens) != 1:
                     raise Error.from_token("Unexpected tokens after break", smt[1])
                 nodes.append(Break(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
@@ -268,13 +314,13 @@ class Parser:
                 return Integer(value=int(token.value), line_n=token.ln, column=token.cn, length=token.len)
             elif token.type == TokenType.STRING:
                 return StringLiteral(value=token.value, line_n=token.ln, column=token.cn, length=token.len)
+            elif token.type == TokenType.NULL:
+                return Null(line_n=token.ln, column=token.cn, length=token.len)
             elif token.type == TokenType.IDENTIFIER:
                 if token.value == "true":
                     return Boolean(value=True, line_n=token.ln, column=token.cn, length=token.len)
                 elif token.value == "false":
                     return Boolean(value=False, line_n=token.ln, column=token.cn, length=token.len)
-                elif token.value == "null":
-                    return Null(line_n=token.ln, column=token.cn, length=token.len)
                 return VariableReference(name=token.value, line_n=token.ln, column=token.cn, length=token.len)
             else:
                 raise Error.from_token(f"Unexpected token: {token.type.name}", token)
@@ -326,6 +372,12 @@ class Parser:
                 depth += 1
             elif token.type == TokenType.RPAREN:
                 depth -= 1
+            elif (
+                depth == 0
+                and token.type == TokenType.MINUS
+                and (i == 0 or tokens[i - 1].type in OPERATOR_PRIORITY or tokens[i - 1].type == TokenType.LPAREN)
+            ):
+                continue
             elif depth == 0 and token.type in OPERATOR_PRIORITY:
                 priority = OPERATOR_PRIORITY[token.type]
                 if priority > op_priority:
@@ -336,6 +388,9 @@ class Parser:
             raise Error.from_token("Unbalanced parentheses in expression", tokens[-1])
 
         if op_index == -1:
+            if tokens[0].type == TokenType.MINUS:
+                operand_node = Parser.parse_expression(tokens[1:])
+                return UnaryOperation(operator=TokenType.MINUS, operand=operand_node, line_n=tokens[0].ln, column=tokens[0].cn, length=tokens[0].len)
             raise Error.from_token("No operator found in expression", tokens[-1])
 
         left_tokens = tokens[:op_index]

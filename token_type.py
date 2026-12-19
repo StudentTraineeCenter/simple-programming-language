@@ -8,6 +8,7 @@ class TokenType(Enum):
 
     IF          = auto()
     ELSE        = auto()
+    ELIF        = auto()
     FOR         = auto()
     FROM        = auto()
     TO          = auto()
@@ -16,6 +17,7 @@ class TokenType(Enum):
     BREAK       = auto()
     DEF         = auto()
     RETURN      = auto()
+    NULL        = auto()
 
     ASSIGN      = auto()
     PLUS        = auto()
@@ -54,6 +56,7 @@ DATA_TYPES = ["int", "str", "bool"]
 KEYWORDS = {
     "if": TokenType.IF,
     "else": TokenType.ELSE,
+    "elif": TokenType.ELIF,
     "for": TokenType.FOR,
     "from": TokenType.FROM,
     "to": TokenType.TO,
@@ -62,6 +65,7 @@ KEYWORDS = {
     "break": TokenType.BREAK,
     "def": TokenType.DEF,
     "return": TokenType.RETURN,
+    "null": TokenType.NULL,
 }
 
 # Highest priority operators split first

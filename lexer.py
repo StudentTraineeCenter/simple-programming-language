@@ -93,6 +93,12 @@ class Lexer:
                     self.indent += 1
                 self.advance()
 
+            elif char == "\t":
+                if self.is_start:
+                    raise Error("Tabs are not allowed for indentation", self.ln, self.line, self.cn, 1)
+                self.is_start = False
+                self.advance()
+
             elif char == "\"":
                 # Read a string literal
                 self.is_start = False
@@ -119,7 +125,13 @@ class Lexer:
                 statement.tokens.append(self.read_operator())
 
             else:
-                raise Error.from_token(f"Unknown character: {char}", None)
+                raise Error(
+                    f"Unknown character: {char}",
+                    self.ln,
+                    self.lines[self.ln - 1] if self.ln - 1 < len(self.lines) else "",
+                    self.cn,
+                    1,
+                )
 
         if statement:
             if self.indent % 2 != 0:
@@ -127,8 +139,6 @@ class Lexer:
             statement.indent = self.indent // 2
             statements.append(statement)
 
-        with open("examples/tokens.txt", "w") as f:
-            f.write("\n".join(statement.__repr__() for statement in statements))
         return statements
 
     def char(self, d: int = 0) -> str:
@@ -157,7 +167,7 @@ class Lexer:
         return char in OPERATORS
 
     def is_digit(self, char: str) -> bool:
-        return char in "0123456789"
+        return bool(char) and char in "0123456789"
 
     def is_special_char(self, char: str) -> bool:
         return char in SPECIAL_CHARS
@@ -175,7 +185,6 @@ class Lexer:
     def read_string(self) -> Token:
         string = ""
         ln, cn, pos = self.ln, self.cn, self.pos
-        escaped = False
 
         while True:
             if not self.advance():
@@ -183,15 +192,20 @@ class Lexer:
 
             char = self.char()
 
-            if char == "\\" and not escaped:
-                escaped = True
-            elif char == "\"" and not escaped:
+            if char == "\\":
+                if not self.advance():
+                    raise Error("Unterminated string literal", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, self.cn - cn)
+                escaped_char = self.char()
+                escapes = {'"': '"', "\\": "\\", "n": "\n"}
+                if escaped_char not in escapes:
+                    raise Error("Invalid escape sequence", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", self.cn - 1, 2)
+                string += escapes[escaped_char]
+            elif char == "\"":
                 break
             elif char == "\n":
                 raise Error("Unterminated string literal", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, self.cn - cn)
             else:
                 string += char
-                escaped = False
 
         self.advance()
         return Token(type=TokenType.STRING, value=string, ln=ln, cn=cn, pos=pos, len=len(string), line=self.lines[ln-1] if ln-1 < len(self.lines) else "")
