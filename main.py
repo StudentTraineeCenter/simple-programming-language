@@ -298,10 +298,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     )
 
                 returned_value = None
+                did_return = False
                 try:
                     for stmt in function.body:
                         self.eval(stmt)
                 except ReturnError as return_error:
+                    did_return = True
                     returned_value = return_error.value
                 finally:
                     for name, previous in saved_variables.items():
@@ -311,9 +313,15 @@ class MainWindow(QtWidgets.QMainWindow):
                             self.variables[name] = previous
 
                 return_type = Type(function.return_type)
-                if returned_value is None:
-                    returned_value = Variable._default_value(return_type)
-                elif Variable._get_type(returned_value) != return_type:
+                if not did_return and return_type != Type.null:
+                    raise Error(
+                        f"Function {function.name} did not return a value - expected {function.return_type}",
+                        node.line_n,
+                        self._line(node.line_n),
+                        node.column,
+                        node.length,
+                    )
+                if did_return and Variable._get_type(returned_value) != return_type:
                     raise Error(
                         f"Invalid return type: {Variable._get_type(returned_value).name} - expected {function.return_type}",
                         node.line_n,
@@ -321,7 +329,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         node.column,
                         node.length,
                     )
-                return returned_value
+                return returned_value if did_return else None
             elif isinstance(function, Callable):
                 return function(*(self.eval(param) for param in node.params))
             else:
@@ -400,7 +408,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 for stmt in node.body:
                     self.eval(stmt)
                 condition = self.eval(node.condition)
-            self.variables.pop(variable)
+            if variable != "_":
+                self.variables.pop(variable)
         elif isinstance(node, Return):
             value = None if node.value is None else self.eval(node.value)
             raise ReturnError(value)
