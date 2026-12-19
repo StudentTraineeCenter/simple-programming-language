@@ -1,11 +1,14 @@
 from collections.abc import Iterator
 from enum import Enum, member
+from pathlib import Path
 from typing import Any, Callable
 
 from error import BreakError, ContinueError, Error, ReturnError
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
+
+DEBUG_OUTPUT_DIRECTORY = Path(__file__).resolve().parent / "log"
 
 
 class Type(Enum):
@@ -98,8 +101,12 @@ class Interpreter:
         self.code = code
 
         try:
+            self._write_debug_file("tokens.txt", "")
+            self._write_debug_file("ast.txt", "")
             statements = Lexer.parse_string(self.code).tokenize()
+            self._write_debug_file("tokens.txt", "\n".join(repr(statement) for statement in statements))
             self.nodes = Parser.parse(statements)
+            self._write_debug_file("ast.txt", "\n".join(str(node) for node in self.nodes))
         except Error as error:
             self.emit(str(error), "red")
             return False
@@ -110,6 +117,10 @@ class Interpreter:
         self.execution = self._execute_nodes(self.nodes)
         self.running = True
         return True
+
+    def _write_debug_file(self, name: str, content: str) -> None:
+        DEBUG_OUTPUT_DIRECTORY.mkdir(parents=True, exist_ok=True)
+        (DEBUG_OUTPUT_DIRECTORY / name).write_text(content, encoding="utf-8")
 
     def step(self) -> bool:
         if not self.running:

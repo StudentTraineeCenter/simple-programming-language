@@ -1,4 +1,7 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from interpreter import Interpreter
 from lexer import Lexer
@@ -393,6 +396,28 @@ class InterpreterTests(unittest.TestCase):
 
         self.assertFalse(interpreter.start("print("))
         self.assertTrue(interpreter.drain_output())
+
+    def test_debug_snapshots_are_replaced_on_each_run(self):
+        with TemporaryDirectory() as temp_dir, patch(
+            "interpreter.DEBUG_OUTPUT_DIRECTORY",
+            Path(temp_dir),
+        ):
+            interpreter = Interpreter()
+            tokens_path = Path(temp_dir) / "tokens.txt"
+            ast_path = Path(temp_dir) / "ast.txt"
+
+            self.assertTrue(interpreter.start("int count = 3\nprint(count)"))
+            self.assertIn("count", tokens_path.read_text(encoding="utf-8"))
+            self.assertIn("VariableDeclaration", ast_path.read_text(encoding="utf-8"))
+
+            self.assertTrue(interpreter.start('print("new run")'))
+            self.assertNotIn("count", tokens_path.read_text(encoding="utf-8"))
+            self.assertIn("new run", tokens_path.read_text(encoding="utf-8"))
+            self.assertNotIn("VariableDeclaration", ast_path.read_text(encoding="utf-8"))
+
+            self.assertFalse(interpreter.start("print("))
+            self.assertNotEqual(tokens_path.read_text(encoding="utf-8"), "")
+            self.assertEqual(ast_path.read_text(encoding="utf-8"), "")
 
     def test_runtime_errors_include_source_line_and_stop_execution(self):
         interpreter = self.run_program("int value = 1\nprint(missing)\nprint(2)")

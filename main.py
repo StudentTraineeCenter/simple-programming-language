@@ -23,6 +23,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.ui.actionOpen.triggered.connect(self.open_file)
         self.ui.btn_play.clicked.connect(self.play)
+        self.ui.btn_pause.clicked.connect(self.pause)
         self.ui.btn_stop.clicked.connect(self.stop)
         self.ui.txt_program.textChanged.connect(self.on_input)
         self.canvas = QtGui.QPixmap()
@@ -33,8 +34,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer = QtCore.QTimer()
         self.timer.timeout.connect(self.step)
         self.execution_period = 1000
+        self._paused = False
 
-        self.ui.btn_stop.setDisabled(True)
+        self._set_running(False)
         self.ui.txt_program.setFocus()
 
     def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
@@ -51,6 +53,12 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.ui.txt_program.setPlainText(self.current_code)
 
     def play(self) -> None:
+        if self._paused:
+            self._paused = False
+            self._set_running(True)
+            self.timer.start(self.execution_period)
+            return
+
         self.timer.stop()
         self.ui.txt_output.clear()
         if not self.interpreter.start(self.current_code):
@@ -64,6 +72,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer.start(self.execution_period)
         self.draw()
 
+    def pause(self) -> None:
+        if not self.interpreter.running or not self.timer.isActive():
+            return
+
+        self.timer.stop()
+        self._paused = True
+        self._set_running(True)
+
     def step(self) -> None:
         running = self.interpreter.step()
         self._flush_output()
@@ -73,13 +89,17 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def stop(self, restart: bool = True) -> None:
         self.timer.stop()
+        self._paused = False
         self.interpreter.stop(restart)
         self._flush_output()
         self._set_running(False)
         self.draw()
 
     def _set_running(self, running: bool) -> None:
-        self.ui.btn_play.setDisabled(running)
+        if not running:
+            self._paused = False
+        self.ui.btn_play.setDisabled(running and not self._paused)
+        self.ui.btn_pause.setDisabled(not running or self._paused)
         self.ui.btn_stop.setDisabled(not running)
 
     def _flush_output(self) -> None:
