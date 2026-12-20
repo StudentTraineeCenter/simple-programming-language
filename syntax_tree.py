@@ -114,27 +114,6 @@ class Boolean(SyntaxTreeNode):
     value: bool
 
 @dataclass
-class Null(SyntaxTreeNode):
-    pass
-
-@dataclass
-class FunctionDefinition(SyntaxTreeNode):
-    name: str
-    return_type: str
-    params: list['Parameter']
-    body: list[SyntaxTreeNode]
-
-@dataclass
-class Parameter(SyntaxTreeNode):
-    name: str
-    type: str
-    default_value: SyntaxTreeNode | None = None
-
-@dataclass
-class Return(SyntaxTreeNode):
-    value: SyntaxTreeNode | None = None
-
-@dataclass
 class Continue(SyntaxTreeNode):
     pass
 

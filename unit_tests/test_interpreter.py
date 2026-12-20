@@ -222,101 +222,26 @@ class InterpreterTests(unittest.TestCase):
         )
         self.assertEqual(interpreter.drain_output(), [("0", "black"), ("2", "black")])
 
-    def test_functions_parameters_return_and_recursion(self):
-        interpreter = self.run_program(
-            "def int factorial(int n):\n"
-            "  if n == 0:\n"
-            "    return 1\n"
-            "  return n * factorial(n - 1)\n"
-            "print(factorial(5))"
-        )
-        self.assertEqual(interpreter.drain_output(), [("120", "black")])
-
-    def test_function_argument_count_and_types_are_validated(self):
-        prefix = "def int add(int left, int right):\n  return left + right\n"
-        for invocation, expected in [
-            ("add(1)", "Too few arguments"),
-            ("add(1, 2, 3)", "Too many arguments"),
-            ('add(1, "2")', "Invalid parameter type"),
-            ("add(1, null)", "null may only be used as a return value"),
-        ]:
-            with self.subTest(invocation=invocation):
-                interpreter = self.run_program(prefix + f"print({invocation})")
-                output = interpreter.drain_output()
-                self.assertEqual(len(output), 1)
-                self.assertIn(expected, output[0][0])
-
-    def test_string_and_boolean_function_parameters(self):
-        interpreter = self.run_program(
-            "def str echo(str value):\n"
-            "  return value\n"
-            "def bool invert(bool value):\n"
-            "  return !value\n"
-            'print(echo("hello"), invert(true))'
-        )
-        self.assertEqual(interpreter.drain_output(), [("hello false", "black")])
-
-    def test_duplicate_function_names_and_builtin_function_names_are_rejected(self):
+    def test_user_function_definitions_and_return_are_rejected(self):
         for source in [
-            "def null print():\n  return",
-            "def null same():\n  return\n"
-            "def null same():\n  return",
+            "def int double(int value):\n  return value * 2",
+            "return 1",
         ]:
-            with self.subTest(source=source):
-                interpreter = self.run_program(source)
-                self.assertIn("already defined", interpreter.drain_output()[0][0])
-
-    def test_null_function_may_return_null_or_omit_return(self):
-        interpreter = self.run_program(
-            "def null with_null():\n"
-            "  return null\n"
-            "def null without_return():\n"
-            '  print("completed")\n'
-            "with_null()\n"
-            "without_return()"
-        )
-        self.assertEqual(interpreter.drain_output(), [("completed", "black")])
-
-    def test_non_null_function_without_return_is_an_error(self):
-        interpreter = self.run_program(
-            "def int missing_return():\n"
-            "  int value = 1\n"
-            "print(missing_return())"
-        )
-        output = interpreter.drain_output()
-        self.assertEqual(len(output), 1)
-        self.assertIn("did not return a value", output[0][0])
-
-    def test_function_return_type_is_checked(self):
-        interpreter = self.run_program(
-            "def int wrong():\n"
-            "  return true\n"
-            "print(wrong())"
-        )
-        self.assertIn("Invalid return type", interpreter.drain_output()[0][0])
-
-    def test_return_break_and_continue_are_rejected_outside_valid_contexts(self):
-        for source in ["return 1", "break", "continue"]:
             with self.subTest(source=source):
                 interpreter = Interpreter()
                 self.assertFalse(interpreter.start(source))
                 self.assertTrue(interpreter.drain_output())
 
-    def test_nested_function_definition_is_rejected(self):
-        interpreter = Interpreter()
-        self.assertFalse(
-            interpreter.start(
-                "def null outer():\n"
-                "  def null inner():\n"
-                "    return\n"
-                "  return"
-            )
-        )
-        self.assertIn("inside other functions", interpreter.drain_output()[0][0])
+    def test_user_function_calls_are_rejected_but_builtin_calls_still_work(self):
+        for source in ["double(2)", "print(double(2))"]:
+            with self.subTest(source=source):
+                interpreter = Interpreter()
+                self.assertFalse(interpreter.start(source))
+                self.assertTrue(interpreter.drain_output())
 
-    def test_null_is_not_a_valid_variable_value(self):
-        interpreter = self.run_program("int value = null")
-        self.assertIn("null may only be used", interpreter.drain_output()[0][0])
+        interpreter = self.run_program("forward()\nprint(is_wall())")
+        self.assertEqual(interpreter.drain_output(), [("false", "black")])
+        self.assertEqual(interpreter.robot_x, 1)
 
     def test_every_builtin_name_is_reserved_for_variables(self):
         for name in ("print", "forward", "turn", "pickup", "place", "is_wall", "is_border", "is_rock"):
@@ -326,7 +251,11 @@ class InterpreterTests(unittest.TestCase):
 
     def test_null_is_not_a_printable_expression(self):
         interpreter = self.run_program("print(null)")
-        self.assertIn("null may only be used", interpreter.drain_output()[0][0])
+        self.assertIn("Undefined variable: null", interpreter.drain_output()[0][0])
+
+    def test_null_is_not_a_valid_variable_value(self):
+        interpreter = self.run_program("int value = null")
+        self.assertIn("Undefined variable: null", interpreter.drain_output()[0][0])
 
     def test_world_actions_and_render_coordinates_are_exposed(self):
         interpreter = self.run_program(

@@ -3,7 +3,7 @@ from enum import Enum, member
 from pathlib import Path
 from typing import Any, Callable
 
-from error import BreakError, ContinueError, Error, ReturnError
+from error import BreakError, ContinueError, Error
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
@@ -247,15 +247,11 @@ class Interpreter:
             return node.value
         elif isinstance(node, Boolean):
             return node.value
-        elif isinstance(node, Null):
-            raise Error("null may only be used as a return value", node.line_n, self._line(node.line_n), node.column, node.length)
         elif isinstance(node, VariableReference):
             if node.name == "true":
                 return True
             elif node.name == "false":
                 return False
-            elif node.name == "null":
-                return None
             elif node.name in self.variables:
                 return self.variables[node.name].value
             raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
@@ -263,91 +259,7 @@ class Interpreter:
             if node.name not in self.variables:
                 raise Error(f"Undefined function: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
             function = self.variables[node.name].value
-            if isinstance(function, FunctionDefinition):
-                if len(node.params) > len(function.params):
-                    raise Error(
-                        f"Too many arguments for {function.name}: expected {len(function.params)}, got {len(node.params)}",
-                        node.line_n,
-                        self._line(node.line_n),
-                        node.column,
-                        node.length,
-                    )
-                required_params = sum(parameter.default_value is None for parameter in function.params)
-                if len(node.params) < required_params:
-                    raise Error(
-                        f"Too few arguments for {function.name}: expected at least {required_params}, got {len(node.params)}",
-                        node.line_n,
-                        self._line(node.line_n),
-                        node.column,
-                        node.length,
-                    )
-
-                argument_values = [self.eval(param) for param in node.params]
-                if any(value is None for value in argument_values):
-                    raise Error("null cannot be passed as an argument", node.line_n, self._line(node.line_n), node.column, node.length)
-                saved_variables: dict[str, Variable | None] = {}
-
-                for index, parameter in enumerate(function.params):
-                    if index < len(argument_values):
-                        value = argument_values[index]
-                    elif parameter.default_value is not None:
-                        value = self.eval(parameter.default_value)
-                    else:
-                        value = None
-
-                    parameter_type = Type(parameter.type)
-                    actual_type = Variable._get_type(value)
-                    if actual_type != parameter_type:
-                        raise Error(
-                            f"Invalid parameter type: {actual_type.name} - expected {parameter.type}",
-                            parameter.line_n,
-                            self._line(parameter.line_n),
-                            parameter.column,
-                            parameter.length,
-                        )
-
-                    saved_variables[parameter.name] = self.variables.get(parameter.name)
-                    self.variables[parameter.name] = Variable(
-                        parameter.name,
-                        value,
-                        parameter_type,
-                        False,
-                    )
-
-                returned_value = None
-                did_return = False
-                try:
-                    for stmt in function.body:
-                        self.eval(stmt)
-                except ReturnError as return_error:
-                    did_return = True
-                    returned_value = return_error.value
-                finally:
-                    for name, previous in saved_variables.items():
-                        if previous is None:
-                            self.variables.pop(name, None)
-                        else:
-                            self.variables[name] = previous
-
-                return_type = Type(function.return_type)
-                if not did_return and return_type != Type.null:
-                    raise Error(
-                        f"Function {function.name} did not return a value - expected {function.return_type}",
-                        node.line_n,
-                        self._line(node.line_n),
-                        node.column,
-                        node.length,
-                    )
-                if did_return and Variable._get_type(returned_value) != return_type:
-                    raise Error(
-                        f"Invalid return type: {Variable._get_type(returned_value).name} - expected {function.return_type}",
-                        node.line_n,
-                        self._line(node.line_n),
-                        node.column,
-                        node.length,
-                    )
-                return returned_value if did_return else None
-            elif isinstance(function, Callable):
+            if isinstance(function, Callable):
                 argument_values = [self.eval(param) for param in node.params]
                 if any(value is None for value in argument_values):
                     raise Error("null cannot be passed as an argument", node.line_n, self._line(node.line_n), node.column, node.length)
@@ -453,9 +365,6 @@ class Interpreter:
                 condition = self.eval(node.condition)
             if variable != "_":
                 self.variables.pop(variable)
-        elif isinstance(node, Return):
-            value = None if node.value is None or isinstance(node.value, Null) else self.eval(node.value)
-            raise ReturnError(value)
         elif isinstance(node, Continue):
             return
         elif isinstance(node, Break):
@@ -472,10 +381,6 @@ class Interpreter:
             else:
                 value = Variable._default_value(Type(node.type))
             self.variables[node.name] = Variable(node.name, value, Type(node.type) or Variable._get_type(value), False)
-        elif isinstance(node, FunctionDefinition):
-            if node.name in self.variables:
-                raise Error(f"{node.name} is already defined", node.line_n, self._line(node.line_n), node.column, node.length)
-            self.variables[node.name] = Variable(node.name, node, Type.fn, True)
         elif isinstance(node, VariableAssignment):
             if node.name == "_":
                 return

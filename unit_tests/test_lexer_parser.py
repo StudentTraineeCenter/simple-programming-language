@@ -26,7 +26,7 @@ class LexerTests(unittest.TestCase):
         )
         self.assertEqual(statements[1].tokens[1].value, "Value")
 
-    def test_boolean_literals_remain_identifiers_and_down_step_are_not_keywords(self):
+    def test_boolean_literals_and_removed_function_keywords_are_identifiers(self):
         keywords = Lexer.parse_string(
             "true false null def return str int bool if else elif for from to "
             "while down step continue break"
@@ -34,7 +34,7 @@ class LexerTests(unittest.TestCase):
         self.assertEqual(
             [token.type.name for token in keywords],
             [
-                "IDENTIFIER", "IDENTIFIER", "NULL", "DEF", "RETURN", "TYPE", "TYPE", "TYPE",
+                "IDENTIFIER", "IDENTIFIER", "IDENTIFIER", "IDENTIFIER", "IDENTIFIER", "TYPE", "TYPE", "TYPE",
                 "IF", "ELSE", "ELIF", "FOR", "FROM", "TO", "WHILE", "IDENTIFIER", "IDENTIFIER",
                 "CONTINUE", "BREAK",
             ],

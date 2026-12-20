@@ -7,8 +7,8 @@ Projekt vznikl jako absolventská práce pro [Studentské trenérské centrum](h
 ## Co aplikace obsahuje
 
 - vlastní lexer, parser a interpreter,
-- staticky typované proměnné a uživatelské funkce,
-- podmínky, cykly, rekurzi a základní aritmetické operace,
+- staticky typované proměnné,
+- podmínky, cykly a základní aritmetické operace,
 - vestavěné příkazy pro pohyb robota, otáčení, zvedání a pokládání kamenů,
 - textový editor programu,
 - vizualizaci robota, zdí a kamenů na plánu,
