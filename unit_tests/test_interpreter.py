@@ -354,7 +354,19 @@ class InterpreterTests(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertIn("(line 2)", messages[0][0])
         self.assertIn("^", messages[0][0])
+        self.assertIn("declare it before use", messages[0][0])
         self.assertEqual((interpreter.robot_x, interpreter.robot_y), (0, 0))
+
+    def test_type_errors_explain_the_language_types_and_a_fix(self):
+        interpreter = self.run_program("print(true + 1)")
+        message = interpreter.drain_output()[0][0]
+        self.assertIn("bool (true or false)", message)
+        self.assertIn("check that both values", message)
+
+        interpreter = self.run_program("if 1:\n  print(1)")
+        message = interpreter.drain_output()[0][0]
+        self.assertIn("expected bool", message)
+        self.assertIn("use true or false", message)
 
     def test_errors_while_preparing_control_flow_are_reported(self):
         for source in [

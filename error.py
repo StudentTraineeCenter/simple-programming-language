@@ -1,4 +1,7 @@
 
+from syntax_tree import SyntaxTreeNode
+
+
 class Error(Exception):
     def __init__(self, message: str, line_n: int, line: str, column: int, length: int):
         super().__init__(message)
@@ -16,6 +19,10 @@ class Error(Exception):
         if token is None:
             return Exception(message)
         return cls(message, token.ln, token.line, token.cn, token.len)
+
+    @classmethod
+    def from_node(cls, message: str, node: SyntaxTreeNode, line: str) -> "Error":
+        return cls(message, node.line_n, line, node.column, node.length)
 
 class ContinueError(Exception):
     pass

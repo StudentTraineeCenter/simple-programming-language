@@ -7,6 +7,7 @@ from error import BreakError, ContinueError, Error
 from lexer import Lexer
 from parser import Parser
 from syntax_tree import *
+from token_type import OPERATORS
 
 DEBUG_OUTPUT_DIRECTORY = Path(__file__).resolve().parent / "log"
 
@@ -46,7 +47,7 @@ class Variable:
         elif isinstance(value, int):
             return Type.int
         else:
-            raise ValueError(f"Invalid data type: {value.__class__.__name__}")
+            raise ValueError(f"Invalid data type: {Variable.get_type(value)} (expected int, str, bool, or null)")
 
     @staticmethod
     def _default_value(type: Type) -> Any:
@@ -60,7 +61,19 @@ class Variable:
             case Type.null:
                 return None
             case _:
-                raise ValueError(f"Invalid data type: {type.name}")
+                raise ValueError(f"Invalid data type: {type.name} (expected int, str, bool, or null)")
+
+    @staticmethod
+    def get_type(value: Any) -> str:
+        if value is None:
+            return "null"
+        if isinstance(value, bool):
+            return "bool"
+        if isinstance(value, str):
+            return "str"
+        if isinstance(value, int):
+            return "int"
+        return value.__class__.__name__
 
     @property
     def name(self) -> str:
@@ -73,10 +86,10 @@ class Variable:
     @value.setter
     def value(self, new_value: Any | None) -> None:
         if self.const:
-            raise ValueError("Cannot modify a constant variable")
+            raise ValueError(f"Cannot modify '{self.name}' because it is a built-in constant")
         new_type = self._get_type(new_value)
         if new_type != self.type:
-            raise ValueError(f"Cannot assign {new_value.__class__.__name__} to {self.type.name}")
+            raise ValueError(f"Cannot assign {Variable.get_type(new_value)} to '{self.name}', it is declared as {Variable.get_type(self.type)}")
         self._value = new_value
         self.type = new_type
 
@@ -111,7 +124,7 @@ class Interpreter:
             self.emit(str(error), "red")
             return False
         except Exception as error:
-            self.emit(f"Error: {error}", "red")
+            self.emit(f"Unexpected error while preparing the program: {error}", "red")
             return False
 
         self.execution = self._execute_nodes(self.nodes)
@@ -140,7 +153,7 @@ class Interpreter:
             self.stop()
             return False
         except Exception as error:
-            self.emit(f"Error: {error}", "red")
+            self.emit(f"Unexpected interpreter error: {error}", "red")
             line_n = node.line_n if node is not None else self.current_node.line_n if self.current_node is not None else None
             if line_n is not None:
                 self.emit(f"At line: {line_n}", "red")
@@ -188,14 +201,14 @@ class Interpreter:
             if isinstance(node, IfStatement):
                 condition = self.eval(node.condition)
                 if not isinstance(condition, bool):
-                    raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Invalid condition type: {Variable.get_type(condition)} - expected bool", node, self._line(node.line_n))
                 branch = node.then_branch if condition else node.else_branch
                 yield from self._execute_nodes(branch)
             elif isinstance(node, ForLoop):
                 start = self.eval(node.start)
                 end = self.eval(node.end)
                 if not self._is_number(start, end):
-                    raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Invalid for loop range: {Variable.get_type(start)}, {Variable.get_type(end)} - expected int", node, self._line(node.line_n))
                 for i in range(start, end):
                     if node.variable != "_":
                         self.variables[node.variable] = Variable(node.variable, i, Type.int)
@@ -215,7 +228,7 @@ class Interpreter:
                 try:
                     condition = self.eval(node.condition)
                     if not isinstance(condition, bool):
-                        raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                        raise Error.from_node(f"Invalid condition type: {Variable.get_type(condition)} - expected bool", node, self._line(node.line_n))
                     while condition:
                         try:
                             yield from self._execute_nodes(node.body)
@@ -229,7 +242,7 @@ class Interpreter:
                             var._value += 1
                         condition = self.eval(node.condition)
                         if not isinstance(condition, bool):
-                            raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                            raise Error.from_node(f"Invalid condition type: {Variable.get_type(condition)} - expected bool", node, self._line(node.line_n))
                 finally:
                     if variable != "_":
                         self.variables.pop(variable, None)
@@ -254,31 +267,29 @@ class Interpreter:
                 return False
             elif node.name in self.variables:
                 return self.variables[node.name].value
-            raise Error(f"Undefined variable: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+            raise Error.from_node(f"Undefined variable: {node.name}", node, self._line(node.line_n))
         elif isinstance(node, FunctionCall):
             if node.name not in self.variables:
-                raise Error(f"Undefined function: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Undefined function: {node.name}", node, self._line(node.line_n))
             function = self.variables[node.name].value
             if isinstance(function, Callable):
                 argument_values = [self.eval(param) for param in node.params]
-                if any(value is None for value in argument_values):
-                    raise Error("null cannot be passed as an argument", node.line_n, self._line(node.line_n), node.column, node.length)
                 return function(*argument_values)
             else:
-                raise Error(f"{node.name} is not a function", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"{node.name} is not a function", node, self._line(node.line_n))
         elif isinstance(node, UnaryOperation):
             operand = self.eval(node.operand)
             match node.operator:
                 case TokenType.NOT:
                     if isinstance(operand, bool):
                         return not operand
-                    raise Error(f"Invalid operand type for NOT: {type(operand).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Invalid operand type for NOT: {Variable.get_type(operand)} - expected bool", node, self._line(node.line_n))
                 case TokenType.MINUS:
                     if isinstance(operand, int) and not isinstance(operand, bool):
                         return -operand
-                    raise Error(f"Invalid operand type for MINUS: {type(operand).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Invalid operand type for MINUS: {Variable.get_type(operand)} - expected int", node, self._line(node.line_n))
                 case _:
-                    raise Error(f"Unknown unary operator: {node.operator}", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Unknown unary operator: {node.operator}", node, self._line(node.line_n))
         elif isinstance(node, Operation):
             left = self.eval(node.left)
             right = self.eval(node.right)
@@ -303,11 +314,11 @@ class Interpreter:
                         return left % right
                 case TokenType.EQUAL:
                     if type(left) is not type(right):
-                        raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__}", node.line_n, self._line(node.line_n), node.column, node.length)
+                        raise Error.from_node(f"Invalid operands for ==: {Variable.get_type(left)}, {Variable.get_type(right)}", node, self._line(node.line_n))
                     return left == right
                 case TokenType.NOT_EQUAL:
                     if type(left) is not type(right):
-                        raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__}", node.line_n, self._line(node.line_n), node.column, node.length)
+                        raise Error.from_node(f"Invalid operands for !=: {Variable.get_type(left)}, {Variable.get_type(right)}", node, self._line(node.line_n))
                     return left != right
                 case TokenType.AND:
                     if self._is_bool(left, right):
@@ -328,12 +339,13 @@ class Interpreter:
                     if self._is_number(left, right):
                         return left <= right
                 case _:
-                    raise Error(f"Unknown operator: {node.operator}", node.line_n, self._line(node.line_n), node.column, node.length)
-            raise Error(f"Invalid operands for {node.operator.name}: {type(left).__name__}, {type(right).__name__}", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Unknown operator: {node.operator}", node, self._line(node.line_n))
+            op = ([o for o in OPERATORS.keys() if OPERATORS[o] == node.operator]+[str(node.operator)]).pop()
+            raise Error.from_node(f"Invalid operands for {op}: {Variable.get_type(left)}, {Variable.get_type(right)}", node, self._line(node.line_n))
         elif isinstance(node, IfStatement):
             condition = self.eval(node.condition)
             if not isinstance(condition, bool):
-                raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Invalid condition type: {Variable.get_type(condition)} - expected bool", node, self._line(node.line_n))
 
             if condition:
                 for stmt in node.then_branch:
@@ -345,20 +357,23 @@ class Interpreter:
             start = self.eval(node.start)
             end = self.eval(node.end)
             if not self._is_number(start, end):
-                raise Error(f"Invalid for loop range: {type(start).__name__}, {type(end).__name__} - expected int", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Invalid for loop range: {Variable.get_type(start)}, {Variable.get_type(end)} - expected int", node, self._line(node.line_n))
+            if start > end:
+                raise Error.from_node(f"Invalid for loop range: start ({start}) is greater than end ({end})", node, self._line(node.line_n))
             for i in range(start, end):
                 if node.variable != "_":
                     self.variables[node.variable] = Variable(node.variable, i, Type.int)
                 for stmt in node.body:
                     self.eval(stmt)
-                self.variables.pop(node.variable)
+                if node.variable != "_":
+                    self.variables.pop(node.variable)
         elif isinstance(node, WhileLoop):
             condition = self.eval(node.condition)
             variable = node.variable
             if variable != "_":
                 self.variables[variable] = Variable(variable, condition, Type.bool)
             if not isinstance(condition, bool):
-                raise Error(f"Invalid condition type: {type(condition).__name__} - expected bool", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Invalid condition type: {Variable.get_type(condition)} - expected bool", node, self._line(node.line_n))
             while condition:
                 for stmt in node.body:
                     self.eval(stmt)
@@ -373,11 +388,11 @@ class Interpreter:
             if node.name == "_":
                 return
             if node.name in self.variables:
-                raise Error(f"Variable already defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Variable already defined: {node.name}", node, self._line(node.line_n))
             if node.value is not None:
                 value = self.eval(node.value)
                 if Type(node.type) != Variable._get_type(value):
-                    raise Error(f"Invalid variable type: {Variable._get_type(value).name} - expected {node.type}", node.line_n, self._line(node.line_n), node.column, node.length)
+                    raise Error.from_node(f"Invalid variable type: {Variable.get_type(value)} - expected {node.type}", node, self._line(node.line_n))
             else:
                 value = Variable._default_value(Type(node.type))
             self.variables[node.name] = Variable(node.name, value, Type(node.type) or Variable._get_type(value), False)
@@ -385,10 +400,10 @@ class Interpreter:
             if node.name == "_":
                 return
             if node.name not in self.variables:
-                raise Error(f"Variable not defined: {node.name}", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Variable not defined: {node.name}", node, self._line(node.line_n))
             value = self.eval(node.value)
             if self.variables[node.name].type != Variable._get_type(value):
-                raise Error(f"Invalid variable type: {Variable._get_type(value).name} - expected {self.variables[node.name].type}", node.line_n, self._line(node.line_n), node.column, node.length)
+                raise Error.from_node(f"Invalid variable type: {Variable.get_type(value)} - expected {Variable.get_type(self.variables[node.name].type)}", node, self._line(node.line_n))
             self.variables[node.name].value = value
 
     def builtin_print(self, *args: Any) -> None:

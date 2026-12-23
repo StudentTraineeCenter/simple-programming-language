@@ -20,7 +20,7 @@
      <verstretch>0</verstretch>
     </sizepolicy>
    </property>
-   <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0">
+   <layout class="QHBoxLayout" name="horizontalLayout" stretch="2,1">
     <item>
      <layout class="QVBoxLayout" name="verticalLayout_3" stretch="1,0,0">
       <property name="rightMargin">
@@ -269,19 +269,25 @@ p, li { white-space: pre-wrap; }
         <property name="minimumSize">
          <size>
           <width>0</width>
-          <height>0</height>
+          <height>80</height>
          </size>
         </property>
         <property name="baseSize">
          <size>
           <width>0</width>
-          <height>40</height>
+          <height>60</height>
          </size>
         </property>
         <property name="font">
          <font>
           <family>Cascadia Code</family>
          </font>
+        </property>
+        <property name="acceptDrops">
+         <bool>false</bool>
+        </property>
+        <property name="undoRedoEnabled">
+         <bool>false</bool>
         </property>
         <property name="lineWrapMode">
          <enum>QTextEdit::WidgetWidth</enum>

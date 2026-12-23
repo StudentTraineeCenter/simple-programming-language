@@ -38,26 +38,18 @@ class Parser:
 
         if statements and statements[0].indent > parent_indent:
             if statements[0].indent != expected_indent:
-                raise Error.from_token(
-                    f"Invalid indentation at line {statements[0].ln}",
-                    statements[0].tokens[0],
-                )
+                raise Error.from_token(f"Invalid indentation at line {statements[0].ln}", statements[0].tokens[0])
             while statements and statements[0].indent > parent_indent:
                 body.append(statements.pop(0))
 
         if not body:
-            raise Error.from_token("Expected indented block after statement", header[-1])
+            raise Error.from_token("Expected indented block after statement (start the next line with 2 spaces)", header[-1])
 
         return body
 
     @staticmethod
-    def parse_if(
-        header: Statement,
-        statements: list[Statement],
-        save: bool = False,
-        loop_depth: int = 0,
-    ) -> IfStatement:
-        if not Parser.expect(header.tokens, -1, TokenType.COLON, enforce=True):
+    def parse_if(header: Statement, statements: list[Statement], save: bool = False, loop_depth: int = 0) -> IfStatement:
+        if not Parser.expect(header.tokens, -1, TokenType.COLON):
             raise Error.from_token("Expected ':' after condition", header[-1])
 
         condition = Parser.parse_expression(header.tokens[1:-1])
@@ -108,9 +100,7 @@ class Parser:
             if not smt: continue
             if smt.indent != base_indent:
                 raise Error.from_token(
-                    f"Invalid indentation at line {smt.ln}",
-                    smt.tokens[0],
-                )
+                    f"Invalid indentation at line {smt.ln} (keep statements in the same block aligned with 2-space levels)", smt.tokens[0])
 
             token = 0
 
@@ -119,10 +109,11 @@ class Parser:
                 continue
 
             elif Parser.expect(smt.tokens, token, TokenType.FOR):
-                Parser.expect(smt.tokens, -1, TokenType.COLON, enforce=True)
+                if not Parser.expect(smt.tokens, -1, TokenType.COLON):
+                    raise Error.from_token("Expected ':' after 'for' statement", smt[-1])
                 token += 1
-                if not Parser.expect(smt.tokens, token, TokenType.IDENTIFIER, enforce=True):
-                    raise Error.from_token("Expected identifier after 'for'", smt[token])
+                if not Parser.expect(smt.tokens, token, TokenType.IDENTIFIER):
+                    raise Error.from_token("Expected variable name after 'for'", smt[token])
                 var_name = smt[token].value
                 token += 1
                 from_value = Integer(value=0, line_n=smt[0].ln, column=smt[0].cn, length=0)
@@ -141,7 +132,7 @@ class Parser:
                         if parens != 0:
                             raise Error.from_token("Unbalanced parentheses in 'from' expression", smt[-1])
                         from_value = Parser.parse_expression(expression)
-                    if not Parser.expect(smt.tokens, token, TokenType.TO, enforce=True):
+                    if not Parser.expect(smt.tokens, token, TokenType.TO):
                         raise Error.from_token("Expected 'to' in for loop", smt[token])
                     token += 1
                     expression = smt.tokens[token:-1]
@@ -187,7 +178,7 @@ class Parser:
                     raise Error.from_token("Unexpected tokens after break", smt[1])
                 nodes.append(Break(line_n=smt[0].ln, column=smt[0].cn, length=smt[0].len))
             elif Parser.expect(smt.tokens, token, TokenType.TYPE):
-                if not Parser.expect(smt.tokens, token+1, TokenType.IDENTIFIER, enforce=True):
+                if not Parser.expect(smt.tokens, token+1, TokenType.IDENTIFIER):
                     raise Error.from_token(f"Expected variable name after '{smt[token].value}'", smt[token+1])
                 var_type = smt[token].value
                 var_name = smt[token+1].value
@@ -195,7 +186,7 @@ class Parser:
                 if len(smt.tokens) == 2:
                     nodes.append(VariableDeclaration(name=var_name, value=None, type=var_type, line_n=smt[0].ln, column=smt[0].cn, length=smt[-1].cn + smt[-1].len - smt[0].cn))
                 else:
-                    if not Parser.expect(smt.tokens, token+1, TokenType.ASSIGN, enforce=True):
+                    if not Parser.expect(smt.tokens, token+1, TokenType.ASSIGN):
                         raise Error.from_token(f"Expected '=' after variable name", smt[token+1])
                     token += 1
                     expression = smt.tokens[token+1:]

@@ -95,7 +95,14 @@ class Lexer:
 
             elif char == "\t":
                 if self.is_start:
-                    raise Error("Tabs are not allowed for indentation", self.ln, self.line, self.cn, 1)
+                    raise Error(
+                        "Tabs are not allowed for indentation "
+                        "(use 2 spaces for each block level)",
+                        self.ln,
+                        self.line,
+                        self.cn,
+                        1,
+                    )
                 self.is_start = False
                 self.advance()
 
@@ -126,7 +133,8 @@ class Lexer:
 
             else:
                 raise Error(
-                    f"Unknown character: {char}",
+                    f"Unknown character: {char} "
+                    "(remove this character or replace it with supported syntax)",
                     self.ln,
                     self.lines[self.ln - 1] if self.ln - 1 < len(self.lines) else "",
                     self.cn,
@@ -135,7 +143,14 @@ class Lexer:
 
         if statement:
             if self.indent % 2 != 0:
-                raise Error(f"Invalid indentation", statement.ln, statement.line, 0, statement.indent)
+                raise Error(
+                    "Invalid indentation "
+                    "(indent each block with an even number of spaces, usually 2)",
+                    statement.ln,
+                    statement.line,
+                    0,
+                    statement.indent,
+                )
             statement.indent = self.indent // 2
             statements.append(statement)
 
@@ -164,13 +179,13 @@ class Lexer:
         return char.isalpha() or char == "_"
 
     def is_operator(self, char: str) -> bool:
-        return char in OPERATORS
+        return char in OPERATORS.keys()
 
     def is_digit(self, char: str) -> bool:
         return bool(char) and char in "0123456789"
 
     def is_special_char(self, char: str) -> bool:
-        return char in SPECIAL_CHARS
+        return char in SPECIAL_CHARS.keys()
 
     def read_number(self) -> Token:
         number = ""
@@ -198,7 +213,14 @@ class Lexer:
                 escaped_char = self.char()
                 escapes = {'"': '"', "\\": "\\", "n": "\n"}
                 if escaped_char not in escapes:
-                    raise Error("Invalid escape sequence", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", self.cn - 1, 2)
+                    raise Error(
+                        f"Invalid escape sequence \\{escaped_char} "
+                        '(use \\\" for a quote, \\\\ for a backslash, or \\n for a new line)',
+                        ln,
+                        self.lines[ln-1] if ln-1 < len(self.lines) else "",
+                        self.cn - 1,
+                        2,
+                    )
                 string += escapes[escaped_char]
             elif char == "\"":
                 break
@@ -253,13 +275,20 @@ class Lexer:
                 type = TokenType.AND
                 self.advance()
             else:
-                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
+                raise Error(
+                    f"Unknown operator: {op} "
+                    "(use && for and, || for or, // for integer division)",
+                    ln,
+                    self.lines[ln-1] if ln-1 < len(self.lines) else "",
+                    cn,
+                    1,
+                )
         elif op == "|":
             if self.char() == "|":
                 type = TokenType.OR
                 self.advance()
             else:
-                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
+                raise Error(f"Unknown operator: {op} (use || for or)", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
         elif op == "+":
             type = TokenType.PLUS
         elif op == "-":
@@ -271,8 +300,7 @@ class Lexer:
                 type = TokenType.DOUBLESLASH
                 self.advance()
             else:
-                raise Error(f"Unknown operator: {op}", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
-                # type = TokenType.SLASH
+                raise Error(f"Unknown operator: {op} (use // for integer division)", ln, self.lines[ln-1] if ln-1 < len(self.lines) else "", cn, 1)
         elif op == "%":
             type = TokenType.PERCENT
         elif op == ">":

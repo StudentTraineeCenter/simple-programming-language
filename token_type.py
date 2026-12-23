@@ -47,8 +47,24 @@ class TokenType(Enum):
     def __str__(self) -> str:
         return self.name
 
-OPERATORS = ["=", "+", "-", "*", "/", "%", "//", ">", "<", ">=", "<=", "==", "!=", "&&", "||"]
-SPECIAL_CHARS = OPERATORS + ["(", ")", ",", ":", "&", "|", "!"]
+OPERATORS = {
+    "=": TokenType.ASSIGN,
+    "+": TokenType.PLUS,
+    "-": TokenType.MINUS,
+    "*": TokenType.STAR,
+    "%": TokenType.PERCENT,
+    "//": TokenType.DOUBLESLASH,
+    ">": TokenType.GREATER,
+    "<": TokenType.LESS,
+    ">=": TokenType.GREATEREQUAL,
+    "<=": TokenType.LESSEQUAL,
+    "==": TokenType.EQUAL,
+    "!=": TokenType.NOT_EQUAL,
+    "&&": TokenType.AND,
+    "||": TokenType.OR
+}
+
+SPECIAL_CHARS = OPERATORS | {"(": TokenType.LPAREN, ")": TokenType.RPAREN, ",": TokenType.COMMA, ":": TokenType.COLON, "/": None, "&": None, "|": None, "!": TokenType.NOT}
 DATA_TYPES = ["int", "str", "bool"]
 KEYWORDS = {
     "if": TokenType.IF,

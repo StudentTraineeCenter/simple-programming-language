@@ -175,9 +175,11 @@ class Ui_MainWindow(object):
         sizePolicy2.setVerticalStretch(0)
         sizePolicy2.setHeightForWidth(self.txt_output.sizePolicy().hasHeightForWidth())
         self.txt_output.setSizePolicy(sizePolicy2)
-        self.txt_output.setMinimumSize(QSize(0, 0))
-        self.txt_output.setBaseSize(QSize(0, 40))
+        self.txt_output.setMinimumSize(QSize(0, 80))
+        self.txt_output.setBaseSize(QSize(0, 60))
         self.txt_output.setFont(font)
+        self.txt_output.setAcceptDrops(False)
+        self.txt_output.setUndoRedoEnabled(False)
         self.txt_output.setLineWrapMode(QTextEdit.WidgetWidth)
         self.txt_output.setReadOnly(True)
 
@@ -188,7 +190,8 @@ class Ui_MainWindow(object):
 
         self.horizontalLayout.addLayout(self.verticalLayout_2)
 
-        self.horizontalLayout.setStretch(0, 1)
+        self.horizontalLayout.setStretch(0, 2)
+        self.horizontalLayout.setStretch(1, 1)
         MainWindow.setCentralWidget(self.centralwidget)
         self.menubar = QMenuBar(MainWindow)
         self.menubar.setObjectName(u"menubar")
