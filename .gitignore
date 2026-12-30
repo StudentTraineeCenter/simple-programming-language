@@ -2,7 +2,9 @@
 __pycache__/
 .vscode/
 .venv/
-examples/
-spec.md
 todo.md
 log/
+Josef.spec
+build/
+dist/
+

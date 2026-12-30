@@ -1,0 +1,25 @@
+
+### ARITMETICKÉ OPERÁTORY ###
+# Aritmetika je v podstatě shodná s většinou ostatních programovacích jazyků.
+# Povolené aritmetické operátory jsou: + (sčítání), - (odčítání), * (násobení), // (celočíselné dělení), % (zbytek po dělení).
+# Jazyk nemá klasické dělení, ale pouze celočíselné dělení (//), jelikož nepodporuje desetinná čísla.
+print(1 + 1) # → 2
+print(1 - 1) # → 0
+print(2 * 3) # → 6
+print(10 // 3) # → 3
+print(10 % 3) # → 1
+
+### POROVNÁVACÍ OPERÁTORY ###
+# Porovnávací operátory jsou: >, <, >=, <=, ==, !=
+print(8 > 5) # → true
+print(8 < 5) # → false
+print(8 >= 5) # → true
+print(8 <= 5) # → false
+print(8 == 8) # → true
+print(8 != 5) # → true
+
+### LOGICKÉ OPERÁTORY ###
+# Logické operátory jsou: && (logický AND), || (logický OR), ! (logická negace)
+print(true && false) # → false
+print(true || false) # → true
+print(!true) # → false

@@ -1,0 +1,10 @@
+
+# Podmínky se definují pomocí klíčového slova `if`. Podmínky mohou být složeny z více podmínek pomocí klíčových slov `elif` a `else`.
+
+int a = 5
+if a > 0:
+  print("a je kladné číslo")
+elif a < 0:
+  print("a je záporné číslo")
+else:
+  print("a je nula")

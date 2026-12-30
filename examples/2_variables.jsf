@@ -1,0 +1,29 @@
+
+# Proměnné jsou staticky typované, což znamená, že při deklaraci proměnné musíte uvést její typ.
+# Můžete také deklarovat proměnnou bez přiřazení hodnoty, ale musíte uvést její typ.
+# Proměnné mohou být typu `int` (celé číslo), `bool` (logická hodnota) nebo `string` (text).
+
+### INT ###
+int a = 5
+print(a) # → 5
+a = a * 2
+print(a) # → 10
+
+int b = (a + 5) // 3
+print(b) # → 5
+
+### BOOL ###
+bool c = true
+print(c) # → true
+c = !c
+print(c) # → false
+
+bool d = (a > b) && !c
+print(d) # → true
+
+### STR ###
+str e = "Hello"
+print(e) # → Hello
+str f = "World"
+print(e + " " + f) # → Hello World
+print(e, f) # → Hello World

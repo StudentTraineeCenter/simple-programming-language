@@ -1,0 +1,38 @@
+
+### SMYČKA FOR ###
+
+# Smyčka `for` opakuje příkazy pro hodnoty čítače.
+# Horní mez smyčky se do intervalu nezapočítává.
+
+for k from 1 to 10:
+  print(k) # → 1 2 3 4 5 6 7 8 9
+
+# Pokud počáteční hodnota není uvedena, začíná čítač od 0.
+for i to 5:
+  print(i) # → 0 1 2 3 4
+
+
+### SMYČKA WHILE ###
+
+# Tato varianta cyklu se opakuje, dokud je podmínka pravdivá.
+# Čítač `j` začíná na 0 a po každé iteraci se zvýší o 1.
+for j while j < 5:
+  print(j) # → 0 1 2 3 4
+
+# `_` je čítač bez hodnoty. Používá se, když hodnotu čítače nepotřebujeme.
+int pocet = 0
+for _ while pocet < 3:
+  print("Opakování") # → vypíše se třikrát
+  pocet = pocet + 1
+
+
+### CONTINUE A BREAK ###
+
+# `continue` přeskočí zbytek aktuální iterace.
+# `break` smyčku úplně ukončí.
+for n to 10:
+  if n == 2:
+    continue
+  if n == 5:
+    break
+  print(n) # → 0 1 3 4

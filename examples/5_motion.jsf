@@ -1,0 +1,41 @@
+
+# Robot začíná v levém horním rohu a je otočený doprava.
+# is_wall() zjistí, jestli je zeď nebo okraj na políčku přímo před robotem.
+# is_border() kontroluje pouze okraj mapy.
+print("Na začátku:", is_wall(), is_border()) # → Na začátku: false false
+
+### KÁMEN ###
+
+# place() položí kámen na aktuální políčko.
+place()
+print("Je tu kámen:", is_rock()) # → Je tu kámen: true
+
+# pickup() kámen zvedne.
+pickup()
+print("Je tu kámen:", is_rock()) # → Je tu kámen: false
+
+### CESTA PO OKRAJI MAPY ###
+
+# Smyčka jde doprava, dokud před robotem není překážka nebo okraj.
+for _ while !is_wall():
+  forward()
+print("Pravý okraj:", is_border()) # → Pravý okraj: true
+
+# turn() otočí robota o 90 stupňů po směru hodinových ručiček.
+# Robot proto zamíří dolů a pokračuje k dalšímu okraji.
+turn()
+for _ while !is_wall():
+  forward()
+print("Dolní okraj:", is_border()) # → Dolní okraj: true
+
+# Další otočení nasměruje robota doleva.
+turn()
+for _ while !is_wall():
+  forward()
+print("Levý okraj:", is_border()) # → Levý okraj: true
+
+# Po čtvrtém otočení se robot vrátí nahoru do výchozího rohu.
+turn()
+for _ while !is_wall():
+  forward()
+print("Horní okraj:", is_border()) # → Horní okraj: true

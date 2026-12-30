@@ -1,6 +1,6 @@
 # Josef
 
-Josef je jednoduchý programovací jazyk s grafickým prostředím inspirovaným Karel. Umožňuje psát zdrojový kód, spouštět ho krokově nebo automaticky a sledovat pohyb robota po dvourozměrné mapě. Protože mě nenapadlo lepší jméno, pojmenoval jsem tento projekt po Josefu Čapkovi - bratrovi Karla Čapka, jehož jméno nese jazyk, ze kterého jsem čerpal inspiraci.
+Josef je jednoduchý programovací jazyk s grafickým prostředím inspirovaným Karel. Umožňuje psát zdrojový kód, spouštět ho krokově a sledovat pohyb robota po dvourozměrné mapě. Protože mě nenapadlo lepší jméno, pojmenoval jsem tento projekt po Josefu Čapkovi - bratrovi Karla Čapka, jehož jméno nese jazyk, ze kterého jsem čerpal inspiraci.
 
 Projekt vznikl jako absolventská práce pro [Studentské trenérské centrum](https://studentstc.cz/).
 
@@ -64,7 +64,7 @@ python main.py
 
 ## Psaní programu
 
-Zdrojový kód se zadává do levého textového editoru. Po stisku tlačítka přehrávání aplikace nejprve provede lexikální a syntaktickou kontrolu a poté začíná interpretovat příkazy.
+Zdrojový kód se zadává do textového editoru na pravé straně. Po stisku tlačítka přehrávání aplikace nejprve provede lexikální a syntaktickou kontrolu a poté začíná interpretovat příkazy.
 
 - Spustit: `Ctrl+R`
 - Pauza: `Ctrl+P`
@@ -82,7 +82,7 @@ Editor automaticky doplní odsazení po řádku končícím dvojtečkou, převá
 Testy pokrývají lexer, parser, interpreter i základní chování plátna.
 
 ```powershell
-uv run python -m unittest discover -s unit_tests -p "test*.py"
+python -m unittest discover -s unit_tests -p "test*.py"
 ```
 
 ## Struktura projektu
