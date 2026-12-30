@@ -105,37 +105,37 @@ Příkazy se oddělují novým řádkem a bloky kódu se definují dvojtečkou a
 
 ### Cykly
   1. Smyčka od `a` do `b`:
-    - Příklad:
-    ```
-    for i from 0 to 10:
-      print(i) # → 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
-    ```
-    - Hodnoty `i` jsou typu `int`.
-    - Výchozí hodnota počítadla je `0` při použití varianty bez `from`.
-    - Horní mez `b` je vynechána, takže interval obsahuje hodnoty od `a` po `b - 1`.
-    - Pokud `a >= b`, smyčka nebude provedena ani jednou.
-    - Varianta bez `from` je ekvivalentní `for i from 0 to b`.
-    - Parametr `from` je volitelný, při jeho vynechání se použije defaultní hodnota `0`.
-    ```
-    for i to 10:
-      print(i) # → 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
-    ```
+      - Příklad:
+      ```
+      for i from 0 to 10:
+        print(i) # → 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+      ```
+      - Hodnoty `i` jsou typu `int`.
+      - Výchozí hodnota počítadla je `0` při použití varianty bez `from`.
+      - Horní mez `b` je vynechána, takže interval obsahuje hodnoty od `a` po `b - 1`.
+      - Pokud `a >= b`, smyčka nebude provedena ani jednou.
+      - Varianta bez `from` je ekvivalentní `for i from 0 to b`.
+      - Parametr `from` je volitelný, při jeho vynechání se použije defaultní hodnota `0`.
+      ```
+      for i to 10:
+        print(i) # → 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+      ```
   1. Smyčka while:
-    - Příklad:
-    ```
-    for j while !is_wall():
-      print(j) # → 0, 1, 2, ...
-      forward()
-    ```
-    - Poznámka: často není potřeba přistupovat k čítači smyčky, proto je možné použít speciální proměnnou `_`, která nedrží hodnotu:
-    ```
-    for _ while !is_wall():
-      forward()
-      # `print(_)` vyhodí chybu, protože `_` nedrží hodnotu
-    ```
-    - Při smyčce `for j while podmínka` začne čítač `j` na hodnotě `0` a po každé iteraci se zvýší o `1`.
-    - Čítač `j` je proměnná typu `int` dostupná pouze uvnitř těla smyčky.
-    - Při smyčce `for _ while podmínka` je `_` rezervovaný identifikátor bez hodnoty; přiřazení i čtení jsou chyba.
+      - Příklad:
+      ```
+      for j while !is_wall():
+        print(j) # → 0, 1, 2, ...
+        forward()
+      ```
+      - Poznámka: často není potřeba přistupovat k čítači smyčky, proto je možné použít speciální proměnnou `_`, která nedrží hodnotu:
+      ```
+      for _ while !is_wall():
+        forward()
+        # `print(_)` vyhodí chybu, protože `_` nedrží hodnotu
+      ```
+      - Při smyčce `for j while podmínka` začne čítač `j` na hodnotě `0` a po každé iteraci se zvýší o `1`.
+      - Čítač `j` je proměnná typu `int` dostupná pouze uvnitř těla smyčky.
+      - Při smyčce `for _ while podmínka` je `_` rezervovaný identifikátor bez hodnoty; přiřazení i čtení jsou chyba.
   
   - Continue a break
     - `continue` - přeskočí aktuální iteraci smyčky a pokračuje na další
